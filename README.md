@@ -307,6 +307,7 @@ Short studio recordings. GitHub plays each file on its own page. The same links 
 
 | Video | What it shows |
 | --- | --- |
+| [ESR compound indexes](docs/tutorials/08-esr-compound-indexes.mp4) | Order a compound index Equality, Sort, Range, then prove it with explain |
 | [ERWin full migration](docs/tutorials/01-erwin-full-migration.mp4) | Import an ERWin diagram, design, export, run the pipeline, verify |
 | [Schema Creator](docs/tutorials/02-creator.mp4) | Draw tables and foreign keys |
 | [MongoDB shell](docs/tutorials/03-shell.mp4) | In-studio shell |

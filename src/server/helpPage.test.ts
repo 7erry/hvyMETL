@@ -10,6 +10,7 @@ describe('loadHelpPageHtml', () => {
     const html = loadHelpPageHtml(ROOT);
     expect(html).toContain('https://github.com/7erry/hvyMETL/blob/main/README.md');
     const files = [
+      '08-esr-compound-indexes.mp4',
       '07-mcp-server-magic.mp4',
       '06-accessed-together.mp4',
       '01-erwin-full-migration.mp4',
