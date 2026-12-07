@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectDialect } from './detectDialect.js';
+import { iterateExtendedJsonText } from './mongoExtendedJson.js';
 import { validateMongoJsonPaste } from './mongoJsonValidate.js';
 import { modelFromMongoCollections, parseMongoJsonToModel } from './mongoJsonParser.js';
 import { parseSchemaImportWithMeta, resolveSchemaImportDialect } from './schemaImport.js';
@@ -83,6 +84,63 @@ describe('parseMongoJsonToModel', () => {
     expect(posts?.columns.find((column) => column.name === 'meta')?.bsonType).toBe('object');
     expect(posts?.columns.find((column) => column.name === 'content')?.bsonType).toBe('array');
     expect(posts?.columns.find((column) => column.name === 'tags')?.bsonType).toBe('array');
+  });
+
+  it('imports a mongosh document with // comments and ISODate()', () => {
+    const shell = `{
+  "_id": "rgt_55410",
+  "assetId": "ast_99812",
+  "dealId": "deal_101",
+  "assetRef": {          // Extended Reference: avoids joining 1.8M assets for UI tables
+    "title": "The Last of Us - S01E01",
+    "seriesId": "ser_100",
+    "contentType": "EPISODE",
+    "releaseYear": 2023
+  },
+  "dealRef": {           // Extended Reference: avoids joining 200K deals for filtering
+    "vendorName": "Sony Pictures",
+    "dealStatus": "EXECUTED",
+    "businessUnit": "WBD_STREAMING"
+  },
+  "grantType": "EXCLUSIVE",
+  "mediaTypes": ["SVOD", "AVOD"],
+  "territories": ["US", "CA"],
+  "languages": ["en", "es"],
+  "term": {
+    "start": ISODate("2025-01-01T00:00:00Z"),
+    "end": ISODate("2029-12-31T23:59:59Z")
+  },
+  "linearAirings": {     // Subset Pattern: store summary + recent/upcoming airings, not 20 years of history
+    "totalRunsAllowed": 10,
+    "runsUsed": 4,
+    "upcoming": [
+      { "channel": "HBO_EAST", "airDate": ISODate("2026-12-20T21:00:00Z") }
+    ]
+  }
+}`;
+    const imported = parseSchemaImportWithMeta(shell, 'postgresql');
+    expect(imported.resolvedDialect).toBe('mongodb-json');
+    const columns = imported.model.tables[0]?.columns ?? [];
+    expect(columns.map((column) => [column.name, column.bsonType])).toEqual([
+      ['_id', 'string'],
+      ['assetId', 'string'],
+      ['dealId', 'string'],
+      ['assetRef', 'object'],
+      ['dealRef', 'object'],
+      ['grantType', 'string'],
+      ['mediaTypes', 'array'],
+      ['territories', 'array'],
+      ['languages', 'array'],
+      ['term', 'object'],
+      ['linearAirings', 'object'],
+    ]);
+
+    const [record] = [...iterateExtendedJsonText(shell)];
+    expect(record?.ok).toBe(true);
+    if (!record?.ok) return;
+    const term = record.value.term as { start: Date; end: Date };
+    expect(term.start).toBeInstanceOf(Date);
+    expect(term.start.toISOString()).toBe('2025-01-01T00:00:00.000Z');
   });
 
   it('builds one table per sampled live collection and skips empty ones', () => {

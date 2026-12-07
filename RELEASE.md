@@ -1,3 +1,9 @@
+## hvyMETL 11.1.10
+
+**MongoDB JSON import** — A mongosh paste with `//` comments and `ISODate("...")` imports as one collection. Nested objects stay nested. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
+
+---
+
 ## hvyMETL 11.1.9
 
 **Agent auth** — The live agent sends `Authorization: Bearer` on the WebSocket. `?token=` and `--http` are gone. Binaries from `v11.1.8` and earlier fail until replaced. Studio downloads `v11.1.9`. Assets: **`hvymetl-agent-macos-aarch64`**, **`hvymetl-agent-macos-x64`**, **`hvymetl-agent-linux-x64`**, **`hvymetl-agent-windows-x64.exe`**.

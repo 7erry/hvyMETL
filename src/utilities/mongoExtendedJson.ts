@@ -48,9 +48,85 @@ export function isExtendedJsonDocument(value: unknown): value is Record<string, 
   return bsonTypeName(value) === 'object';
 }
 
+function isIdentChar(char: string | undefined): boolean {
+  return char !== undefined && /[A-Za-z0-9_$]/.test(char);
+}
+
+/** Read ISODate("...") / ISODate('...') starting at the opening parenthesis. */
+function readIsoDateCall(text: string, openParen: number): { json: string; end: number } | null {
+  let index = openParen + 1;
+  while (text[index] === ' ' || text[index] === '\t' || text[index] === '\n' || text[index] === '\r') index += 1;
+  const quote = text[index];
+  if (quote !== '"' && quote !== "'") return null;
+  index += 1;
+  let value = '';
+  while (index < text.length) {
+    const char = text[index];
+    if (char === '\\') {
+      value += text[index + 1] ?? '';
+      index += 2;
+      continue;
+    }
+    if (char === quote) break;
+    value += char ?? '';
+    index += 1;
+  }
+  if (text[index] !== quote) return null;
+  index += 1;
+  while (text[index] === ' ' || text[index] === '\t' || text[index] === '\n' || text[index] === '\r') index += 1;
+  if (text[index] !== ')') return null;
+  return { json: `{"$date":${JSON.stringify(value)}}`, end: index + 1 };
+}
+
+/**
+ * mongosh document paste is not Extended JSON.
+ * shortcut: ObjectId/NumberLong/NumberInt/NumberDecimal and trailing commas stay invalid.
+ */
+function mongoShellDocumentToExtendedJson(text: string): string {
+  let out = '';
+  let index = 0;
+  let inString = false;
+  let quote = '';
+  let escape = false;
+  while (index < text.length) {
+    const char = text[index];
+    if (inString) {
+      out += char;
+      if (escape) escape = false;
+      else if (char === '\\') escape = true;
+      else if (char === quote) inString = false;
+      index += 1;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      inString = true;
+      quote = char;
+      out += char;
+      index += 1;
+      continue;
+    }
+    if (char === '/' && text[index + 1] === '/') {
+      while (index < text.length && text[index] !== '\n') index += 1;
+      continue;
+    }
+    if (text.startsWith('ISODate', index) && !isIdentChar(text[index - 1])) {
+      const call = readIsoDateCall(text, index + 'ISODate'.length);
+      if (call && text[index + 'ISODate'.length] === '(') {
+        out += call.json;
+        index = call.end;
+        continue;
+      }
+    }
+    out += char;
+    index += 1;
+  }
+  return out;
+}
+
 function parseDocumentText(raw: string, line: number): ExtendedJsonRecord {
+  const text = mongoShellDocumentToExtendedJson(raw);
   try {
-    const value = BSON.EJSON.parse(raw, { relaxed: false });
+    const value = BSON.EJSON.parse(text, { relaxed: false });
     if (!isExtendedJsonDocument(value)) {
       return { ok: false, error: 'Expected a JSON object', line };
     }
@@ -250,14 +326,14 @@ function* iterateArray(text: string): Generator<ExtendedJsonRecord> {
 
 /** Yield one document at a time from an array, NDJSON, or a single object. */
 export function* iterateExtendedJsonText(text: string): Generator<ExtendedJsonRecord> {
-  const trimmed = text.replace(/^\uFEFF/, '').trim();
+  const trimmed = mongoShellDocumentToExtendedJson(text.replace(/^\uFEFF/, '')).trim();
   if (!trimmed) return;
   if (trimmed.startsWith('[')) {
     yield* iterateArray(trimmed);
     return;
   }
-  if (isNdjson(text)) {
-    yield* iterateNdjson(text);
+  if (isNdjson(trimmed)) {
+    yield* iterateNdjson(trimmed);
     return;
   }
   yield parseDocumentText(trimmed, 1);
