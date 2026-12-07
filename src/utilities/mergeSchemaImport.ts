@@ -52,9 +52,28 @@ function unionTable(existing: TableModel, incoming: TableModel): TableModel {
   };
 }
 
+function sourceBaseName(source: string): string {
+  return source.split(/[/\\]/).pop() ?? source;
+}
+
+/** One JSON document or file. A multi-table DDL script still unions on the same name. */
+function isSingleJsonDocument(model: SqlStructuralModel): boolean {
+  if (model.tables.length !== 1) return false;
+  const base = sourceBaseName(model.source);
+  return /\.(json|ndjson)$/i.test(base) || base === 'ddl:mongodb-json';
+}
+
+function uniqueTableName(name: string, taken: Set<string>): string {
+  if (!taken.has(name)) return name;
+  let suffix = 2;
+  while (taken.has(`${name}_${suffix}`)) suffix += 1;
+  return `${name}_${suffix}`;
+}
+
 /**
  * Add tables from a later paste onto an import session.
- * The same table name keeps every field from both pastes.
+ * The same SQL table name keeps every field from both pastes.
+ * A single JSON document stays its own table; a taken name is suffixed.
  */
 export function mergeStructuralModels(
   base: SqlStructuralModel | null | undefined,
@@ -62,7 +81,14 @@ export function mergeStructuralModels(
 ): SqlStructuralModel {
   if (!base || base.tables.length === 0) return incoming;
 
-  const incomingByName = new Map(incoming.tables.map((table) => [table.name, table]));
+  const incomingTables = isSingleJsonDocument(incoming)
+    ? incoming.tables.map((table) => {
+        const name = uniqueTableName(table.name, new Set(base.tables.map((item) => item.name)));
+        return name === table.name ? table : { ...table, name };
+      })
+    : incoming.tables;
+
+  const incomingByName = new Map(incomingTables.map((table) => [table.name, table]));
   const seen = new Set<string>();
   const tables = base.tables.map((table) => {
     const addition = incomingByName.get(table.name);
@@ -70,7 +96,7 @@ export function mergeStructuralModels(
     seen.add(table.name);
     return unionTable(table, addition);
   });
-  for (const table of incoming.tables) {
+  for (const table of incomingTables) {
     if (!seen.has(table.name)) tables.push(table);
   }
 

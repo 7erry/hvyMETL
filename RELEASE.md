@@ -1,3 +1,9 @@
+## hvyMETL 11.1.13
+
+**JSON import** — Each added JSON is its own document. When the name is missing, it comes from the first named ID field (`assetId` → `asset`), not one shared `documents` table. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
+
+---
+
 ## hvyMETL 11.1.12
 
 **Add schema** — Add keeps the import dialog open and clears the box for the next DDL or JSON. The tables already added stay in the session. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.

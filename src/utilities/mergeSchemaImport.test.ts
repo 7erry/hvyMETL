@@ -25,16 +25,45 @@ describe('mergeStructuralModels', () => {
     expect(merged.relationships.map((relationship) => relationship.childTable)).toContain('orders');
   });
 
-  it('keeps fields from each pasted document on the same collection', () => {
-    const first = parseMongoJsonToModel('{ "_id": "rgt_1", "assetId": "ast_1" }', 'ddl:mongodb-json');
-    const second = parseMongoJsonToModel('{ "_id": "deal_1", "vendorName": "Sony" }', 'ddl:mongodb-json');
+  it('keeps each pasted JSON document as its own table', () => {
+    const asset = parseMongoJsonToModel(
+      '{ "_id": "rgt_55410", "assetId": "ast_99812", "dealId": "deal_101" }',
+      'ddl:mongodb-json',
+    );
+    const deal = parseMongoJsonToModel('{ "_id": "deal_1", "dealId": "deal_101", "vendorName": "Sony" }', 'ddl:mongodb-json');
+    expect(asset.tables.map((table) => table.name)).toEqual(['asset']);
+    expect(deal.tables.map((table) => table.name)).toEqual(['deal']);
+
+    const merged = mergeStructuralModels(asset, deal);
+    expect(merged.tables.map((table) => table.name)).toEqual(['asset', 'deal']);
+    expect(merged.tables[0]?.columns.map((column) => column.name)).toEqual(['_id', 'assetId', 'dealId']);
+    expect(merged.tables[1]?.columns.map((column) => column.name)).toEqual(['_id', 'dealId', 'vendorName']);
+  });
+
+  it('names a paste with no ID field from the first other field, or documents', () => {
+    const named = parseMongoJsonToModel('{ "_id": "deal_1", "vendorName": "Sony" }', 'ddl:mongodb-json');
+    const empty = parseMongoJsonToModel('{ "_id": "1", "id": "2" }', 'ddl:mongodb-json');
+    expect(named.tables[0]?.name).toBe('vendorName');
+    expect(empty.tables[0]?.name).toBe('documents');
+  });
+
+  it('suffixes a second JSON document that infers the same name', () => {
+    const first = parseMongoJsonToModel('{ "_id": "a", "assetId": "1" }', 'ddl:mongodb-json');
+    const second = parseMongoJsonToModel('{ "_id": "b", "assetId": "2", "title": "x" }', 'ddl:mongodb-json');
+    const third = parseMongoJsonToModel('{ "_id": "c", "assetId": "3" }', 'ddl:mongodb-json');
+    const merged = mergeStructuralModels(mergeStructuralModels(first, second), third);
+    expect(merged.tables.map((table) => table.name)).toEqual(['asset', 'asset_2', 'asset_3']);
+    expect(merged.tables[1]?.columns.map((column) => column.name)).toEqual(['_id', 'assetId', 'title']);
+    expect(merged.tables[0]?.columns.map((column) => column.name)).toEqual(['_id', 'assetId']);
+  });
+
+  it('suffixes a second JSON file instead of unioning its columns', () => {
+    const first = parseMongoJsonToModel('{ "_id": "rgt_1" }', 'rights.json');
+    const second = parseMongoJsonToModel('{ "_id": "rgt_2", "assetId": "ast_1" }', 'rights.json');
     const merged = mergeStructuralModels(first, second);
-    expect(merged.tables.map((table) => table.name)).toEqual(['documents']);
-    expect(merged.tables[0]?.columns.map((column) => column.name)).toEqual([
-      '_id',
-      'assetId',
-      'vendorName',
-    ]);
+    expect(merged.tables.map((table) => table.name)).toEqual(['rights', 'rights_2']);
+    expect(merged.tables[0]?.columns.map((column) => column.name)).toEqual(['_id']);
+    expect(merged.tables[1]?.columns.map((column) => column.name)).toEqual(['_id', 'assetId']);
   });
 
   it('adds a second MongoDB JSON file as its own collection', () => {

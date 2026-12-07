@@ -107,13 +107,37 @@ function observeRoot(root: FieldNode, document: Record<string, unknown>): void {
   }
 }
 
-/** File name stem, or `documents` when the paste has no file name. */
-export function collectionNameFromLabel(sourceLabel: string): string {
+function slugTableName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+}
+
+/** File name stem, or null when the paste has no `*.json` / `*.ndjson` name. */
+export function collectionNameFromLabel(sourceLabel: string): string | null {
   const base = sourceLabel.split(/[/\\]/).pop() ?? sourceLabel;
   const file = base.match(/^(.+)\.(json|ndjson)$/i);
-  if (!file?.[1]) return 'documents';
-  const slug = file[1].toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  return slug || 'documents';
+  if (!file?.[1]) return null;
+  return slugTableName(file[1]) || null;
+}
+
+/** `assetId` → `asset`. Generic `_id` / `id` are not entity names. */
+function tableNameFromIdField(name: string): string | null {
+  if (name === '_id' || name === 'id') return null;
+  const stem = /^(.*?)(?:Id|ID|_id)$/.exec(name)?.[1] ?? '';
+  if (!stem) return null;
+  return slugTableName(stem) || null;
+}
+
+/** First named ID field, else the first other field, else `documents`. */
+function collectionNameFromFields(fields: Map<string, FieldNode>): string {
+  for (const name of fields.keys()) {
+    const fromId = tableNameFromIdField(name);
+    if (fromId) return fromId;
+  }
+  for (const name of fields.keys()) {
+    if (name === '_id' || name === 'id') continue;
+    return tableNameFromKey(name);
+  }
+  return 'documents';
 }
 
 function nonNullTypes(node: FieldNode): string[] {
@@ -237,7 +261,14 @@ export function parseMongoJsonToModel(text: string, sourceLabel: string): SqlStr
 
   return {
     source: sourceLabel,
-    tables: [buildTable(collectionNameFromLabel(sourceLabel), root.fields, root.objectDocs, rowCount)],
+    tables: [
+      buildTable(
+        collectionNameFromLabel(sourceLabel) ?? collectionNameFromFields(root.fields),
+        root.fields,
+        root.objectDocs,
+        rowCount,
+      ),
+    ],
     relationships: [],
   };
 }
