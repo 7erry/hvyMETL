@@ -37,6 +37,7 @@ type ManagerSidebarProps = {
   onDialectChange: (dialect: string) => void;
   onDdlChange: (ddl: string) => void;
   onImportQuery: () => void;
+  onAddQuery: () => void;
   onImportLive: (uri: string, database: string, platform: string) => void | Promise<string | void>;
   statusMessage?: string;
   onSchemaFiles: (files: File[]) => void;
@@ -102,6 +103,7 @@ export function ManagerSidebar({
   onDialectChange,
   onDdlChange,
   onImportQuery,
+  onAddQuery,
   onImportLive,
   statusMessage,
   onSchemaFiles,
@@ -165,6 +167,7 @@ export function ManagerSidebar({
           onDialectChange={onDialectChange}
           onDdlChange={onDdlChange}
           onImportQuery={onImportQuery}
+          onAddQuery={onAddQuery}
             onImportLive={onImportLive}
             status={statusMessage}
             onSchemaFiles={onSchemaFiles}

@@ -11,6 +11,7 @@ type SchemaImportModalProps = {
   onDialectChange: (dialect: string) => void;
   onDdlChange: (ddl: string) => void;
   onImportQuery: () => void;
+  onAddQuery: () => void;
   onImportLive: (uri: string, database: string, platform: string) => void | Promise<string | void>;
   status?: string;
   agentReady?: boolean;
@@ -31,6 +32,7 @@ export function SchemaImportModal({
   onDialectChange,
   onDdlChange,
   onImportQuery,
+  onAddQuery,
   onImportLive,
   status,
   agentReady,
@@ -64,6 +66,7 @@ export function SchemaImportModal({
           onDialectChange={onDialectChange}
           onDdlChange={onDdlChange}
           onImportQuery={onImportQuery}
+          onAddQuery={onAddQuery}
           onImportLive={onImportLive}
           status={status}
           agentReady={agentReady}

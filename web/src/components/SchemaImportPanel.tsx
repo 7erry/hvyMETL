@@ -20,6 +20,7 @@ type SchemaImportPanelProps = {
   onDialectChange: (dialect: string) => void;
   onDdlChange: (ddl: string) => void;
   onImportQuery: () => void;
+  onAddQuery: () => void;
   onImportLive: (uri: string, database: string, platform: string) => void | Promise<string | void>;
   /** Repeated inside the live-import form because a modal covers the page status line. */
   status?: string;
@@ -42,6 +43,7 @@ export function SchemaImportPanel({
   onDialectChange,
   onDdlChange,
   onImportQuery,
+  onAddQuery,
   onImportLive,
   status,
   agentReady = false,
@@ -372,9 +374,14 @@ export function SchemaImportPanel({
             </p>
           ) : null}
           <div className="button-row schema-import-panel__actions">
-            <button type="button" className="primary" onClick={onImportQuery} disabled={!apiConnected}>
-              {t('schema.import')}
-            </button>
+            <div className="schema-import-panel__split">
+              <button type="button" className="secondary" onClick={onAddQuery} disabled={!apiConnected}>
+                {t('schema.add')}
+              </button>
+              <button type="button" className="primary" onClick={onImportQuery} disabled={!apiConnected}>
+                {t('schema.importButton')}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

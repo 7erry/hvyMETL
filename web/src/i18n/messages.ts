@@ -61,6 +61,8 @@ export type MessageKey =
   | 'schema.pasteHint'
   | 'schema.pastePlaceholder'
   | 'schema.import'
+  | 'schema.add'
+  | 'schema.importButton'
   | 'schema.loadExample'
   | 'schema.dropHint'
   | 'schema.detected'
@@ -395,6 +397,8 @@ const en: MessageCatalog = {
   'schema.pasteHint': 'Paste DDL, JSON Schema, DynamoDB, or MongoDB JSON. Drop CSV, SQLite, or schema files here.',
   'schema.pastePlaceholder': '-- Paste CREATE TABLE, JSON, CSV, SQLite, or a diagram image',
   'schema.import': 'Import schema',
+  'schema.add': 'Add',
+  'schema.importButton': 'Import',
   'schema.loadExample': 'Load example',
   'schema.dropHint': 'Drop files to import',
   'schema.detected': 'Detected',
@@ -795,6 +799,8 @@ const pt: MessageCatalog = {
   'schema.pasteHint': 'Cole DDL, JSON Schema, DynamoDB ou MongoDB JSON. Solte CSV, SQLite ou arquivos de esquema aqui.',
   'schema.pastePlaceholder': '-- Cole CREATE TABLE, JSON, CSV, SQLite ou uma imagem de diagrama',
   'schema.import': 'Importar esquema',
+  'schema.add': 'Adicionar',
+  'schema.importButton': 'Importar',
   'schema.loadExample': 'Carregar exemplo',
   'schema.dropHint': 'Solte arquivos para importar',
   'schema.detected': 'Detectado',
@@ -1144,6 +1150,8 @@ const es: MessageCatalog = {
   'schema.pasteHint': 'Pega DDL, JSON Schema, DynamoDB o MongoDB JSON. Suelta CSV, SQLite o archivos de esquema aquí.',
   'schema.pastePlaceholder': '-- Pega CREATE TABLE, JSON, CSV, SQLite o una imagen de diagrama',
   'schema.import': 'Importar esquema',
+  'schema.add': 'Añadir',
+  'schema.importButton': 'Importar',
   'schema.loadExample': 'Cargar ejemplo',
   'schema.dropHint': 'Suelta archivos para importar',
   'schema.detected': 'Detectado',
@@ -1489,6 +1497,8 @@ const zhCN: MessageCatalog = {
   'schema.pasteHint': '粘贴 DDL、JSON Schema、DynamoDB 或 MongoDB JSON。也可将 CSV、SQLite 或架构文件拖放到此处。',
   'schema.pastePlaceholder': '-- 粘贴 CREATE TABLE、JSON、CSV、SQLite 或图表图片',
   'schema.import': '导入架构',
+  'schema.add': '添加',
+  'schema.importButton': '导入',
   'schema.loadExample': '加载示例',
   'schema.dropHint': '拖放文件以导入',
   'schema.detected': '已检测',
@@ -1827,6 +1837,8 @@ const hi: MessageCatalog = {
   'schema.pasteHint': 'DDL, JSON Schema, DynamoDB या MongoDB JSON चिपकाएँ। CSV, SQLite या स्कीमा फ़ाइलें यहाँ छोड़ें।',
   'schema.pastePlaceholder': '-- CREATE TABLE, JSON, CSV, SQLite या आरेख चित्र चिपकाएँ',
   'schema.import': 'स्कीमा आयात करें',
+  'schema.add': 'जोड़ें',
+  'schema.importButton': 'आयात',
   'schema.loadExample': 'उदाहरण लोड करें',
   'schema.dropHint': 'आयात के लिए फ़ाइलें छोड़ें',
   'schema.detected': 'पहचाना गया',

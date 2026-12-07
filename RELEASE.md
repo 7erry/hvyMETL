@@ -1,3 +1,9 @@
+## hvyMETL 11.1.11
+
+**Schema import** — **Import** replaces the session. **Add** keeps the tables already imported and appends the next DDL, JSON, or file. Dropping another file adds it. Dropping several text files at once merges them. A repeated table name is replaced. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
+
+---
+
 ## hvyMETL 11.1.10
 
 **MongoDB JSON import** — A mongosh paste with `//` comments and `ISODate("...")` imports as one collection. Nested objects stay nested. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.

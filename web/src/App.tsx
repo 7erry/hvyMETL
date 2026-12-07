@@ -48,6 +48,7 @@ import { TimeSeriesOverridesPanel } from './components/TimeSeriesOverridesPanel'
 import { AuthGate } from './components/AuthGate';
 import { FALLBACK_DIALECTS } from './dialectConstants';
 import { getDialectLabel, inferSchemaDialect } from '../../src/dialects.ts';
+import { mergeStructuralModels } from '../../src/utilities/mergeSchemaImport.ts';
 import { csvFilesToCreateTableDdl } from '../../src/utilities/csvToDdl.js';
 import { AppNavRail, type AppNavId } from './components/AppNavRail';
 import { AggregationBuilderView } from './components/AggregationBuilderView';
@@ -752,7 +753,12 @@ export default function App() {
     return refs;
   }, [model, selectedTable]);
 
-  const applySchema = useCallback(async (nextDdl: string, nextModel: SqlStructuralModel, inferredProfileId?: string) => {
+  const applySchema = useCallback(async (
+    nextDdl: string,
+    nextModel: SqlStructuralModel,
+    inferredProfileId?: string,
+    options?: { keepOpen?: boolean },
+  ) => {
     setSession((prev) => ({
       ...prev,
       ddl: nextDdl,
@@ -772,16 +778,38 @@ export default function App() {
       view: 'diagram',
     }));
     const profileLabel = profiles.find((p) => p.id === inferredProfileId)?.label;
-    if (inferredProfileId && profileLabel) {
-      setStatus(`Imported ${nextModel.tables.length} tables. Workload profile: ${profileLabel} (auto-detected).`);
-    } else {
-      setStatus(`Imported ${nextModel.tables.length} tables.`);
+    if (!options?.keepOpen) {
+      if (inferredProfileId && profileLabel) {
+        setStatus(`Imported ${nextModel.tables.length} tables. Workload profile: ${profileLabel} (auto-detected).`);
+      } else {
+        setStatus(`Imported ${nextModel.tables.length} tables.`);
+      }
+      setSchemaImportModalOpen(false);
+      setSchemaImportUserOpened(false);
+      setSchemaImportPanelOpen(false);
+      setSizingCostPanelOpen(true);
     }
-    setSchemaImportModalOpen(false);
-    setSchemaImportUserOpened(false);
-    setSchemaImportPanelOpen(false);
-    setSizingCostPanelOpen(true);
   }, [profiles]);
+
+  const handleAddQuery = async (ddlText = ddl, sourceLabel?: string) => {
+    try {
+      const payload = String(ddlText ?? '').trim();
+      if (!payload) {
+        setStatus('Add failed: paste a schema or DDL script first.');
+        return;
+      }
+      setStatus('Adding schema…');
+      const sessionHasTables = (model?.tables.length ?? 0) > 0;
+      const imported = await importDdl(payload, dialect, sourceLabel);
+      if (!sessionHasTables) setSessionField('dialect', imported.dialect);
+      const merged = mergeStructuralModels(sessionHasTables ? model : null, imported.model);
+      const inferred = await inferProfile(merged);
+      await applySchema(imported.ddl, merged, inferred.profileId, { keepOpen: true });
+      setStatus(`Added ${imported.model.tables.length} tables. Session has ${merged.tables.length} tables.`);
+    } catch (e) {
+      setStatus(`Add failed: ${describeApiError(e)}`);
+    }
+  };
 
   const handleImportQuery = async (ddlText = ddl, sourceLabel?: string) => {
     try {
@@ -829,6 +857,10 @@ export default function App() {
       const text = await file.text();
       setSessionField('ddl', text);
       const sourceLabel = /\.(json|ndjson)$/i.test(file.name) ? file.name : undefined;
+      if ((model?.tables.length ?? 0) > 0) {
+        await handleAddQuery(text, sourceLabel);
+        return;
+      }
       await handleImportQuery(text, sourceLabel);
     } catch (e) {
       setStatus(`DDL import failed: ${describeApiError(e)}`);
@@ -981,6 +1013,35 @@ export default function App() {
         );
       } catch (e) {
         setStatus(`CSV schema import failed: ${describeApiError(e)}`);
+      }
+      return;
+    }
+    if (files.length > 1) {
+      try {
+        setStatus(`Adding ${files.length} schema files…`);
+        const sessionHasTables = (model?.tables.length ?? 0) > 0;
+        let merged = sessionHasTables ? model : null;
+        let lastDdl = '';
+        let resolvedDialect = dialect;
+        let added = 0;
+        for (const file of files) {
+          const text = await file.text();
+          const sourceLabel = /\.(json|ndjson)$/i.test(file.name) ? file.name : file.name;
+          const imported = await importDdl(text, resolvedDialect, sourceLabel);
+          if (!sessionHasTables && merged == null) resolvedDialect = imported.dialect;
+          added += imported.model.tables.length;
+          merged = mergeStructuralModels(merged, imported.model);
+          lastDdl = imported.ddl;
+        }
+        if (!merged) return;
+        if (!sessionHasTables) setSessionField('dialect', resolvedDialect);
+        const inferred = await inferProfile(merged);
+        await applySchema(lastDdl, merged, inferred.profileId, { keepOpen: sessionHasTables });
+        if (sessionHasTables) {
+          setStatus(`Added ${added} tables. Session has ${merged.tables.length} tables.`);
+        }
+      } catch (e) {
+        setStatus(`Add failed: ${describeApiError(e)}`);
       }
       return;
     }
@@ -1785,6 +1846,7 @@ export default function App() {
               onDialectChange={(value) => setSessionField('dialect', value)}
               onDdlChange={(value) => setSessionField('ddl', value)}
               onImportQuery={() => void handleImportQuery()}
+              onAddQuery={() => void handleAddQuery()}
               onImportLive={handleImportLive}
               status={status}
               agentReady={liveAgentReady}
@@ -1815,6 +1877,7 @@ export default function App() {
                         onDialectChange={(value) => setSessionField('dialect', value)}
                         onDdlChange={(value) => setSessionField('ddl', value)}
                         onImportQuery={() => void handleImportQuery()}
+                        onAddQuery={() => void handleAddQuery()}
                         onImportLive={handleImportLive}
                         status={status}
                         agentReady={liveAgentReady}
@@ -2276,6 +2339,7 @@ export default function App() {
         onDialectChange={(value) => setSessionField('dialect', value)}
         onDdlChange={(value) => setSessionField('ddl', value)}
         onImportQuery={() => void handleImportQuery()}
+        onAddQuery={() => void handleAddQuery()}
         onImportLive={handleImportLive}
         status={status}
         agentReady={liveAgentReady}

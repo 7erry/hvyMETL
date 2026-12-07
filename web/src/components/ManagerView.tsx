@@ -50,6 +50,7 @@ type ManagerViewProps = {
   onDialectChange: (dialect: string) => void;
   onDdlChange: (ddl: string) => void;
   onImportQuery: () => void;
+  onAddQuery: () => void;
   onImportLive: (uri: string, database: string, platform: string) => void | Promise<string | void>;
   onSchemaFiles: (files: File[]) => void;
   onImportBuiltinExample?: (exampleId: string) => void | Promise<void>;
@@ -82,6 +83,7 @@ export function ManagerView({
   onDialectChange,
   onDdlChange,
   onImportQuery,
+  onAddQuery,
   onImportLive,
   onSchemaFiles,
   onImportBuiltinExample,
@@ -206,6 +208,7 @@ export function ManagerView({
             onDialectChange={onDialectChange}
             onDdlChange={onDdlChange}
             onImportQuery={onImportQuery}
+            onAddQuery={onAddQuery}
             onImportLive={onImportLive}
             statusMessage={statusMessage}
             onSchemaFiles={onSchemaFiles}

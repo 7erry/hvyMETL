@@ -6878,6 +6878,20 @@ button.mongo-shell-tree__toggle:hover:not(:disabled) {
   border-top: 1px solid var(--mdb-green-dark-2);
 }
 
+.schema-import-panel__split {
+  display: flex;
+  width: 9.5rem;
+  gap: 0.25rem;
+}
+
+.schema-import-panel__split button {
+  flex: 1 1 50%;
+  min-width: 0;
+  min-height: calc(var(--btn-min-height) / 2);
+  padding: calc(var(--btn-padding-y) / 2) 0.35rem;
+  font-size: 0.7rem;
+}
+
 .schema-import-panel__actions .primary {
   background: color-mix(in srgb, var(--mdb-green-base) 78%, var(--mdb-green-dark-2));
   border-color: color-mix(in srgb, var(--mdb-green-base) 78%, var(--mdb-green-dark-2));
