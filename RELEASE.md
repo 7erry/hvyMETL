@@ -1,3 +1,9 @@
+## hvyMETL 11.1.12
+
+**Add schema** — Add keeps the import dialog open and clears the box for the next DDL or JSON. The tables already added stay in the session. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
+
+---
+
 ## hvyMETL 11.1.11
 
 **Schema import** — **Import** replaces the session. **Add** keeps the tables already imported and appends the next DDL, JSON, or file. Dropping another file adds it. Dropping several text files at once merges them. A repeated table name is replaced. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.

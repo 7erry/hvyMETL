@@ -761,7 +761,7 @@ export default function App() {
   ) => {
     setSession((prev) => ({
       ...prev,
-      ddl: nextDdl,
+      ddl: options?.keepOpen ? '' : nextDdl,
       model: nextModel,
       profileId: inferredProfileId ?? prev.profileId,
       positions: layoutSqlModel(nextModel, SQL_GRAPH_LAYOUT_OPTIONS),
@@ -799,13 +799,18 @@ export default function App() {
         return;
       }
       setStatus('Adding schema…');
+      setSchemaImportUserOpened(true);
+      setSchemaImportModalOpen(true);
+      setSchemaImportPanelOpen(true);
       const sessionHasTables = (model?.tables.length ?? 0) > 0;
       const imported = await importDdl(payload, dialect, sourceLabel);
       if (!sessionHasTables) setSessionField('dialect', imported.dialect);
       const merged = mergeStructuralModels(sessionHasTables ? model : null, imported.model);
       const inferred = await inferProfile(merged);
       await applySchema(imported.ddl, merged, inferred.profileId, { keepOpen: true });
-      setStatus(`Added ${imported.model.tables.length} tables. Session has ${merged.tables.length} tables.`);
+      setStatus(
+        `Added ${imported.model.tables.length} tables. Session has ${merged.tables.length}. Paste the next schema and click Add.`,
+      );
     } catch (e) {
       setStatus(`Add failed: ${describeApiError(e)}`);
     }
@@ -1035,11 +1040,13 @@ export default function App() {
         }
         if (!merged) return;
         if (!sessionHasTables) setSessionField('dialect', resolvedDialect);
+        setSchemaImportUserOpened(true);
+        setSchemaImportModalOpen(true);
         const inferred = await inferProfile(merged);
-        await applySchema(lastDdl, merged, inferred.profileId, { keepOpen: sessionHasTables });
-        if (sessionHasTables) {
-          setStatus(`Added ${added} tables. Session has ${merged.tables.length} tables.`);
-        }
+        await applySchema(lastDdl, merged, inferred.profileId, { keepOpen: true });
+        setStatus(
+          `Added ${added} tables. Session has ${merged.tables.length}. Paste the next schema and click Add.`,
+        );
       } catch (e) {
         setStatus(`Add failed: ${describeApiError(e)}`);
       }
@@ -2331,7 +2338,7 @@ export default function App() {
       ) : null}
 
       <SchemaImportModal
-        open={schemaImportModalOpen && (!model || schemaImportUserOpened)}
+        open={schemaImportModalOpen}
         dialects={dialects}
         dialect={dialect}
         ddl={ddl}

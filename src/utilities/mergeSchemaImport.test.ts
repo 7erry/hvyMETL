@@ -18,10 +18,23 @@ describe('mergeStructuralModels', () => {
     expect(merged.tables.map((table) => table.name)).toEqual(['users', 'orders', 'payments']);
     expect(merged.tables.find((table) => table.name === 'orders')?.columns.map((column) => column.name)).toEqual([
       'id',
+      'user_id',
       'total',
     ]);
     expect(merged.source).toBe('ddl:postgresql');
-    expect(merged.relationships.map((relationship) => relationship.childTable)).not.toContain('orders');
+    expect(merged.relationships.map((relationship) => relationship.childTable)).toContain('orders');
+  });
+
+  it('keeps fields from each pasted document on the same collection', () => {
+    const first = parseMongoJsonToModel('{ "_id": "rgt_1", "assetId": "ast_1" }', 'ddl:mongodb-json');
+    const second = parseMongoJsonToModel('{ "_id": "deal_1", "vendorName": "Sony" }', 'ddl:mongodb-json');
+    const merged = mergeStructuralModels(first, second);
+    expect(merged.tables.map((table) => table.name)).toEqual(['documents']);
+    expect(merged.tables[0]?.columns.map((column) => column.name)).toEqual([
+      '_id',
+      'assetId',
+      'vendorName',
+    ]);
   });
 
   it('adds a second MongoDB JSON file as its own collection', () => {
