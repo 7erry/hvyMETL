@@ -429,6 +429,28 @@ textarea {
   display: block;
 }
 
+.app-logo__project {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 36px;
+  line-height: 0;
+  border-radius: 4px;
+}
+
+.app-logo__project:focus-visible {
+  outline: 2px solid var(--mdb-green-base);
+  outline-offset: 2px;
+}
+
+.app-logo__project img {
+  height: 36px;
+  width: auto;
+  max-height: 36px;
+  display: block;
+  object-fit: contain;
+}
+
 .app-logo__tagline {
   font-size: 0.7rem;
   color: var(--mdb-spring-green);

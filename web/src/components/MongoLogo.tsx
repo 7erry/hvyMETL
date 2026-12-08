@@ -124,6 +124,24 @@ export function MongoLogo() {
           </div>
           <div className="app-logo__tagline">SQL to MongoDB Migration Studio</div>
         </div>
+        <a
+          className="app-logo__project"
+          href="https://github.com/7erry/BSONic"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="BSONic"
+        >
+          <img src="/bsonic-logo.png" alt="" />
+        </a>
+        <a
+          className="app-logo__project"
+          href="https://github.com/7erry/BSONLog"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="BSONLog"
+        >
+          <img src="/bsonlog-logo.png" alt="" />
+        </a>
       </div>
       {releaseOpen
         ? createPortal(

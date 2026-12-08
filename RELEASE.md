@@ -1,3 +1,9 @@
+## hvyMETL 11.1.14
+
+**Header** — BSONic and BSONLog logos sit next to the hvyMETL logo and link to their GitHub repos. The header bar stays the same height. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
+
+---
+
 ## hvyMETL 11.1.13
 
 **JSON import** — Each added JSON is its own document. When the name is missing, it comes from the first named ID field (`assetId` → `asset`), not one shared `documents` table. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
