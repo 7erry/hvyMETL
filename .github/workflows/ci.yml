@@ -47,9 +47,13 @@ jobs:
             pip install -r generators/requirements.txt
           fi
 
+      - name: Generate test fixtures (mock CSV data)
+        run: |
+          cd examples/oracle && python3 generate_mock_data.py
+          cd ../personalization && python3 personalization_generator.py
+
       - name: Run tests
         run: npm test
-        continue-on-error: true
 
   docker-build:
     runs-on: ubuntu-latest

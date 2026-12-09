@@ -227,7 +227,7 @@ describe('csvShaper', () => {
   });
 
   it('nests container rows for the foundrymam DDL under Force All', () => {
-    const ddlPath = join(process.cwd(), '.tmp-foundrymam.ddl');
+    const ddlPath = join(process.cwd(), 'fixtures', 'foundrymam.ddl');
     const ddl = readFileSync(ddlPath, 'utf8');
     const tempDir = mkdtempSync(join(tmpdir(), 'hvymetl-shape-foundrymam-'));
     try {

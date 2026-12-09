@@ -35,7 +35,10 @@ describe('datasetScaleSlider piecewise mapping', () => {
       const clamped = Math.min(DATASET_SLIDER_MAX_GB, Math.max(1, gb));
       const pos = sliderPositionFromRawDataGb(clamped);
       const back = rawDataGbFromSliderPosition(pos);
-      const stepGb = (DATASET_SLIDER_CENTER_GB - DATASET_SLIDER_MIN_GB) / 500;
+      const stepGb =
+        clamped <= DATASET_SLIDER_CENTER_GB
+          ? (DATASET_SLIDER_CENTER_GB - DATASET_SLIDER_MIN_GB) / 500
+          : (DATASET_SLIDER_MAX_GB - DATASET_SLIDER_CENTER_GB) / 500;
       expect(Math.abs(back - clamped)).toBeLessThanOrEqual(stepGb + 1);
     }
   });
