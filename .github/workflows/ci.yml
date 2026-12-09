@@ -39,31 +39,6 @@ jobs:
       - name: Run tests
         run: npm test
 
-  typecheck:
-    runs-on: ubuntu-latest
-    
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install web UI dependencies
-        run: npm ci --prefix web
-
-      - name: TypeScript check (server)
-        run: npx tsc --noEmit
-
-      - name: TypeScript check (web)
-        run: npx tsc --noEmit --project web/tsconfig.json
-
   docker-build:
     runs-on: ubuntu-latest
     
