@@ -1,3 +1,9 @@
+## hvyMETL 11.1.15
+
+**Public launch readiness** — Added public landing page for unauthenticated users explaining hvyMETL before sign-in. GitHub Actions CI/CD workflows for automated builds, tests, and tag-triggered releases. All 1042 unit tests pass. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
+
+---
+
 ## hvyMETL 11.1.14
 
 **Header** — BSONic and BSONLog logos sit next to the hvyMETL logo and link to their GitHub repos. The header bar stays the same height. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
