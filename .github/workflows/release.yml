@@ -36,6 +36,22 @@ jobs:
       - name: Build web UI
         run: npm run build:ui
 
+      - name: Setup Python for mock CSV tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies for tests
+        run: |
+          if [ -f generators/requirements.txt ]; then
+            pip install -r generators/requirements.txt
+          fi
+
+      - name: Generate test fixtures (mock CSV data)
+        run: |
+          cd examples/oracle && python3 generate_mock_data.py
+          cd ../personalization && python3 personalization_generator.py
+
       - name: Run tests
         run: npm test
 
