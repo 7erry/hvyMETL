@@ -4,6 +4,7 @@ import { useAccess } from '../auth/HostedAuthProvider';
 import { PrivacyPreferencesLink } from '../consent/PrivacyPreferencesLink';
 import { LanguageSelect } from '../i18n/LanguageSelect';
 import { useT } from '../i18n/LocaleContext';
+import { LandingPage } from './LandingPage';
 
 type AuthGateProps = {
   children: ReactNode;
@@ -49,25 +50,7 @@ export function AuthGate({ children }: AuthGateProps) {
   }
 
   if (!access.isAuthenticated) {
-    return (
-      <main className="auth-gate">
-        <section className="auth-gate__card">
-          <strong>{t('auth.welcomeTitle')}</strong>
-          <p>
-            {t('auth.welcomeBody')}{' '}
-            <a href="https://hvymetl.studio">hvymetl.studio</a>
-          </p>
-          <button type="button" className="primary" onClick={() => void access.login()}>
-            {t('common.signIn')}
-          </button>
-          <a href="/help">{t('header.help')}</a>
-          <a href="/terms">{t('auth.terms')}</a>
-          <PrivacyPreferencesLink />
-          <LanguageSelect />
-          {access.error ? <p className="auth-gate__error">{access.error}</p> : null}
-        </section>
-      </main>
-    );
+    return <LandingPage onSignIn={() => void access.login()} />;
   }
 
   if (!access.canUseDeveloper && !access.canUseManager) {
