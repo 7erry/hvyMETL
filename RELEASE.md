@@ -1,3 +1,9 @@
+## hvyMETL 11.1.16
+
+**Landing screenshots** — The before, after, artifacts, and pipeline images on the public landing page load from the studio instead of GitHub, so the page content policy no longer blocks them. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
+
+---
+
 ## hvyMETL 11.1.15
 
 **Public launch readiness** — Added public landing page for unauthenticated users explaining hvyMETL before sign-in. GitHub Actions CI/CD workflows for automated builds, tests, and tag-triggered releases. All 1042 unit tests pass. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.

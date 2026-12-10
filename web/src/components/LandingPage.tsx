@@ -1,6 +1,10 @@
 import { MongoLogo } from './MongoLogo';
 import { LanguageSelect } from '../i18n/LanguageSelect';
 import { PrivacyPreferencesLink } from '../consent/PrivacyPreferencesLink';
+import afterMongoDiagram from '../../docs/screenshots/after-mongodb-diagram.png';
+import aiMigrationArtifacts from '../../docs/screenshots/ai-migration-artifacts.png';
+import beforeSqlDiagram from '../../docs/screenshots/before-sql-diagram.png';
+import pipelineProgress from '../../docs/screenshots/pipeline-progress.png';
 
 type Feature = {
   title: string;
@@ -46,8 +50,6 @@ const FEATURES: Feature[] = [
     icon: '🔌',
   },
 ];
-
-const SCREENSHOT_BASE = 'https://raw.githubusercontent.com/7erry/hvyMETL/main/web/docs/screenshots';
 
 type LandingPageProps = {
   onSignIn: () => void;
@@ -102,7 +104,7 @@ export function LandingPage({ onSignIn }: LandingPageProps) {
           <div className="landing-screenshot-pair">
             <figure>
               <img
-                src={`${SCREENSHOT_BASE}/before-sql-diagram.png`}
+                src={beforeSqlDiagram}
                 alt="Before: SQL ER diagram showing relational tables"
                 loading="lazy"
               />
@@ -110,7 +112,7 @@ export function LandingPage({ onSignIn }: LandingPageProps) {
             </figure>
             <figure>
               <img
-                src={`${SCREENSHOT_BASE}/after-mongodb-diagram.png`}
+                src={afterMongoDiagram}
                 alt="After: MongoDB collections with embedded documents"
                 loading="lazy"
               />
@@ -160,7 +162,7 @@ export function LandingPage({ onSignIn }: LandingPageProps) {
           </div>
           <figure className="landing-artifacts__screenshot">
             <img
-              src={`${SCREENSHOT_BASE}/ai-migration-artifacts.png`}
+              src={aiMigrationArtifacts}
               alt="AI migration artifacts view showing generated prompts and plans"
               loading="lazy"
             />
@@ -170,7 +172,7 @@ export function LandingPage({ onSignIn }: LandingPageProps) {
         <section className="landing-pipeline">
           <figure className="landing-pipeline__screenshot">
             <img
-              src={`${SCREENSHOT_BASE}/pipeline-progress.png`}
+              src={pipelineProgress}
               alt="Pipeline execution progress showing design, ETL, and import stages"
               loading="lazy"
             />
