@@ -213,7 +213,7 @@ Install these first:
 | **Git** | Needed to clone this repository | `git --version` |
 | **Python 3** | Optional, only needed for example/mock CSV generators | `python3 --version` |
 | **MongoDB Atlas URI** | Optional for local design; required for Atlas import and pipeline persistence | Set `MONGODB_URI` in `.env` |
-| **[csvToAtlas](https://github.com/7erry/cvsToAtlas) clone** | Optional for design; required for ETL/import/full pipeline | Set `CSV_TO_ATLAS_PATH` in `.env` |
+| **[csvToAtlas](https://github.com/7erry/csvToAtlas) clone** | Optional for design; required for ETL/import/full pipeline | Set `CSV_TO_ATLAS_PATH` in `.env` |
 | **MongoDB Model Key or OpenAI key** | Optional; design works offline with BM25 when no key is set | Set `MONGODB_MODEL_KEY` or `OPENAI_API_KEY` in `.env` |
 
 The fastest local experience only needs Node.js, npm, and Git. Schema import, ER
@@ -249,7 +249,7 @@ To just run the UI locally, `.env` can be empty. `npm run dev:ui` does not need 
 
 | Variable | Required for | Description |
 | --- | --- | --- |
-| `CSV_TO_ATLAS_PATH` | ETL, import, `run-all-examples` | Path to [cvsToAtlas](https://github.com/7erry/cvsToAtlas) clone |
+| `CSV_TO_ATLAS_PATH` | ETL, import, `run-all-examples` | Path to [csvToAtlas](https://github.com/7erry/csvToAtlas) clone |
 | `MONGODB_URI` | Atlas import, ML feedback loop | Cluster connection string; persists `hvymetl_*` metadata when set |
 | `MONGODB_MODEL_KEY` | Hybrid RAG + ML reranker (optional) | MongoDB Model Key; BM25 + Voyage 4 + RRF + [rerank-2.5](https://docs.voyageai.com/reference/reranker-api) |
 | `OPENAI_API_KEY` | Vector-only RAG (optional) | Used only when Model Key is unset |
@@ -441,13 +441,13 @@ ML engine details: [docs/17-ml-engine.md](docs/17-ml-engine.md).
 
 ## csvToAtlas CLI reference
 
-hvyMETL wraps the external [cvsToAtlas](https://github.com/7erry/cvsToAtlas) tool:
+hvyMETL wraps the external [csvToAtlas](https://github.com/7erry/csvToAtlas) tool:
 
 ```bash
 npm run import-cli -- <file.csv...> [collection] [flags]
 ```
 
-See the [cvsToAtlas README](https://github.com/7erry/cvsToAtlas) for `--analyze`, `--join`, `--embed`, `--drop`, and column naming rules. hvyMETL adds `--db <name>` (sets `MONGODB_DB` for the external CLI).
+See the [csvToAtlas README](https://github.com/7erry/csvToAtlas) for `--analyze`, `--join`, `--embed`, `--drop`, and column naming rules. hvyMETL adds `--db <name>` (sets `MONGODB_DB` for the external CLI).
 
 Files sharing identical headers are treated as partitions of one dataset (the
 parallel ETL's chunk output) and upserted concurrently-safely by `_id`.
@@ -501,7 +501,7 @@ Setup, `npm test`, and pull requests: **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
 ## FAQ
 
-**csvToAtlas fails.** The importer is the separate [cvsToAtlas](https://github.com/7erry/cvsToAtlas) repo. Clone it, run `npm install && npm run build`, and set `CSV_TO_ATLAS_PATH` to the clone root (the directory that contains `package.json`, not `dist/`). Then run `npm run validate-csv-to-atlas`. A missing variable, a missing `package.json`, or an unbuilt `dist/cli.js` is the usual error. The UI still starts without it. A full pipeline import does not.
+**csvToAtlas fails.** The importer is the separate [csvToAtlas](https://github.com/7erry/csvToAtlas) repo. Clone it, run `npm install && npm run build`, and set `CSV_TO_ATLAS_PATH` to the clone root (the directory that contains `package.json`, not `dist/`). Then run `npm run validate-csv-to-atlas`. A missing variable, a missing `package.json`, or an unbuilt `dist/cli.js` is the usual error. The UI still starts without it. A full pipeline import does not.
 
 **The MongoDB Model Key is not working.** The key is optional. With none set, design stays on lexical BM25 and the report says so. A rejected key fails the hybrid call and falls back to BM25 (`Hybrid retrieval failed … falling back to lexical BM25`). Atlas Model keys start with `al-` and call `https://ai.mongodb.com/v1`. Voyage platform keys start with `pa-` and call `https://api.voyageai.com/v1`. Check a live key with `npm run validate-hybrid-rag`.
 

@@ -24,7 +24,7 @@ npm run run-all-examples
 | Name | Required | Default | Description |
 | --- | --- | --- | --- |
 | `MONGODB_URI` | **yes** | — | Atlas connection string (loaded from `.env`) |
-| `CSV_TO_ATLAS_PATH` | **yes** | — | Path to [cvsToAtlas](https://github.com/7erry/cvsToAtlas) clone |
+| `CSV_TO_ATLAS_PATH` | **yes** | — | Path to [csvToAtlas](https://github.com/7erry/csvToAtlas) clone |
 | `MONGODB_DB` | no | `csv_to_atlas` | **Not used** by this script; each domain gets `hvymetl_<id>` |
 | `DRY_RUN` | no | — | Cleared internally so ETL always runs at full scale |
 

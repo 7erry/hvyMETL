@@ -7,7 +7,7 @@ Sources: [`src/utilities/csvToAtlas.ts`](../src/utilities/csvToAtlas.ts),
 ## 1. High-Level Summary
 
 hvyMETL's ETL stage produces partitioned CSV chunks for import by
-**[cvsToAtlas](https://github.com/7erry/cvsToAtlas)**. You must clone that repository
+**[csvToAtlas](https://github.com/7erry/csvToAtlas)**. You must clone that repository
 and set **`CSV_TO_ATLAS_PATH`** in `.env` — there is no bundled import CLI in hvyMETL.
 
 ## 2. Configuration
@@ -21,14 +21,14 @@ and set **`CSV_TO_ATLAS_PATH`** in `.env` — there is no bundled import CLI in 
 ### Setup
 
 ```bash
-git clone https://github.com/7erry/cvsToAtlas.git ~/projects/cvsToAtlas
-cd ~/projects/cvsToAtlas && npm install && npm run build
+git clone https://github.com/7erry/csvToAtlas.git ~/projects/csvToAtlas
+cd ~/projects/csvToAtlas && npm install && npm run build
 ```
 
 Add to hvyMETL `.env`:
 
 ```bash
-CSV_TO_ATLAS_PATH=/Users/you/projects/cvsToAtlas
+CSV_TO_ATLAS_PATH=/Users/you/projects/csvToAtlas
 ```
 
 ## 3. How ETL uses csvToAtlas
@@ -52,9 +52,9 @@ Checks:
 Expected output:
 
 ```text
-csvToAtlas repository: https://github.com/7erry/cvsToAtlas
-CSV_TO_ATLAS_PATH: /Users/you/projects/cvsToAtlas
-Resolved: csv-to-atlas @ /Users/you/projects/cvsToAtlas
+csvToAtlas repository: https://github.com/7erry/csvToAtlas
+CSV_TO_ATLAS_PATH: /Users/you/projects/csvToAtlas
+Resolved: csv-to-atlas @ /Users/you/projects/csvToAtlas
 PASS: csvToAtlas analyze OK (2 rows parsed).
 ```
 

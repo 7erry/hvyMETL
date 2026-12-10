@@ -1,13 +1,13 @@
 # 07 — The csvToAtlas Import CLI
 
-Sources: [cvsToAtlas](https://github.com/7erry/cvsToAtlas),
+Sources: [csvToAtlas](https://github.com/7erry/csvToAtlas),
 [`scripts/import-cli.mjs`](../scripts/import-cli.mjs),
 [`src/utilities/csvToAtlas.ts`](../src/utilities/csvToAtlas.ts)
 
 ## 1. High-Level Summary
 
 hvyMETL does **not** ship an import implementation. All CSV → Atlas loads go through the
-standalone **[cvsToAtlas](https://github.com/7erry/cvsToAtlas)** tool, configured via
+standalone **[csvToAtlas](https://github.com/7erry/csvToAtlas)** tool, configured via
 **`CSV_TO_ATLAS_PATH`** in `.env`. The `npm run import-cli` script is a thin wrapper
 that invokes the external CLI and translates hvyMETL's `--db` flag into `MONGODB_DB`.
 
@@ -18,14 +18,14 @@ imports upsert safely on `_id`.
 ## 2. Setup
 
 ```bash
-git clone https://github.com/7erry/cvsToAtlas.git ~/projects/cvsToAtlas
-cd ~/projects/cvsToAtlas && npm install && npm run build
+git clone https://github.com/7erry/csvToAtlas.git ~/projects/csvToAtlas
+cd ~/projects/csvToAtlas && npm install && npm run build
 ```
 
 In hvyMETL `.env`:
 
 ```bash
-CSV_TO_ATLAS_PATH=/Users/you/projects/cvsToAtlas
+CSV_TO_ATLAS_PATH=/Users/you/projects/csvToAtlas
 MONGODB_URI=mongodb+srv://...
 ```
 
@@ -44,7 +44,7 @@ npm run import-cli -- <file.csv...> [collection] [flags]
 ```
 
 hvyMETL forwards all arguments to csvToAtlas. Common flags (see the
-[cvsToAtlas README](https://github.com/7erry/cvsToAtlas)):
+[csvToAtlas README](https://github.com/7erry/csvToAtlas)):
 
 | Flag | Description |
 | --- | --- |
@@ -93,4 +93,4 @@ Both hvyMETL ETL and csvToAtlas use the same header conventions:
 | `tags[]` with `["a","b"]` | JSON array at `tags` |
 | `_id` column | kept as written (deterministic upsert key) |
 
-Full rules: [cvsToAtlas README](https://github.com/7erry/cvsToAtlas#column-naming).
+Full rules: [csvToAtlas README](https://github.com/7erry/csvToAtlas#column-naming).

@@ -9,7 +9,7 @@ Source: [`src/cli.ts`](../src/cli.ts)
 `prompt`, `etl`, `repogen`). Architecturally it is a thin orchestration shell: it
 parses flags, resolves the runtime workload profile (interactively when none is
 given), and delegates all real work to the stage modules. CSV imports use the external
-[cvsToAtlas](https://github.com/7erry/cvsToAtlas) tool via `npm run import-cli`
+[csvToAtlas](https://github.com/7erry/csvToAtlas) tool via `npm run import-cli`
 ([07-import-cli.md](07-import-cli.md); requires `CSV_TO_ATLAS_PATH` in `.env`).
 
 ## 2. Technical Details & Signature

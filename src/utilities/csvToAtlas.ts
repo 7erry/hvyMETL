@@ -1,6 +1,6 @@
 /**
  * csvToAtlas integration — hvyMETL delegates all CSV imports to the standalone
- * [cvsToAtlas](https://github.com/7erry/cvsToAtlas) CLI.
+ * [csvToAtlas](https://github.com/7erry/csvToAtlas) CLI.
  *
  * Set `CSV_TO_ATLAS_PATH` in `.env` to the clone root (directory containing
  * `package.json` and `dist/cli.js` or `src/cli.ts`).
@@ -11,7 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Public GitHub repository for the csvToAtlas tool. */
-export const CSV_TO_ATLAS_REPOSITORY = 'https://github.com/7erry/cvsToAtlas';
+export const CSV_TO_ATLAS_REPOSITORY = 'https://github.com/7erry/csvToAtlas';
 
 const HVYMETL_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 

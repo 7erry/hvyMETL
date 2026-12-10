@@ -130,7 +130,7 @@ async function main() {
     process.exit(1);
   }
   if (!process.env.CSV_TO_ATLAS_PATH?.trim()) {
-    console.error('CSV_TO_ATLAS_PATH is not set in .env (clone https://github.com/7erry/cvsToAtlas)');
+    console.error('CSV_TO_ATLAS_PATH is not set in .env (clone https://github.com/7erry/csvToAtlas)');
     process.exit(1);
   }
 

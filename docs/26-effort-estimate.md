@@ -14,7 +14,7 @@ Use **900–1,800 hours** as the uncertainty band.
 | Traditional team | **2,760** | Same scope at a normal review cadence (band **2,400–3,200**) |
 | Git floor | **130** | Clock time from the first commit to the last commit on each active day |
 
-The external [csvToAtlas](https://github.com/7erry/cvsToAtlas) tool is a dependency
+The external [csvToAtlas](https://github.com/7erry/csvToAtlas) tool is a dependency
 of the import stage. Its implementation is outside this repository and is excluded.
 
 ## Where the 1,300 hours go

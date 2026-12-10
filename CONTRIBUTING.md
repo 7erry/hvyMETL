@@ -12,7 +12,7 @@ cp .env.example .env
 npm run dev:ui
 ```
 
-Open http://localhost:3847. `.env` can stay empty for the UI. Atlas import needs `MONGODB_URI` and `CSV_TO_ATLAS_PATH` (a built [cvsToAtlas](https://github.com/7erry/cvsToAtlas) clone). Hybrid RAG needs `MONGODB_MODEL_KEY`. Details are in the [README](README.md).
+Open http://localhost:3847. `.env` can stay empty for the UI. Atlas import needs `MONGODB_URI` and `CSV_TO_ATLAS_PATH` (a built [csvToAtlas](https://github.com/7erry/csvToAtlas) clone). Hybrid RAG needs `MONGODB_MODEL_KEY`. Details are in the [README](README.md).
 
 ## Tests
 

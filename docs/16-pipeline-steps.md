@@ -318,7 +318,7 @@ Codegen (Step 6) reads the same plan but does not need CSV files.
 Load pattern-shaped CSV chunks into **MongoDB Atlas** with **concurrency-safe,
 idempotent upserts** keyed on the deterministic `_id` from the plan. hvyMETL does
 not implement import logic — it delegates to the standalone
-[cvsToAtlas](https://github.com/7erry/cvsToAtlas) CLI via `CSV_TO_ATLAS_PATH`.
+[csvToAtlas](https://github.com/7erry/csvToAtlas) CLI via `CSV_TO_ATLAS_PATH`.
 
 Parallel chunk imports can run simultaneously because every row targets the same
 `_id` for a given source record — last writer wins without duplicates.
