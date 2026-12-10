@@ -124,11 +124,13 @@ Internal: `src/adapters/sqlite.ts`, `src/rag/*` (for the report's cited context)
   lookups but carry their own primary key and semantic identity are not treated as
   junction tables.
 - **Reverse-embed host protection.** When a table hosts developer reverse-embedded
-  parents (e.g. `cars` with nested `paint`, `wheel`, `light`), it stays its own
-  collection and is not folded into an ancestor via force-embed, bounded embed, or
-  junction rules. Parent-side planning also skips relationships marked
-  `embedDirectionReversed`. Nested lookup objects omit the absorbed table's primary
-  key columns (e.g. no `paintId` inside `cars.paint` when `paints` is eliminated).
+  parents (e.g. `cars` with nested `paint`, `wheel`, `light`), heuristic folds
+  (bounded embed, line items, junction) leave it as its own collection. An explicit
+  force-embed of that host into its parent still absorbs the host and nests those
+  reverse-embedded parents inside the embedded child. Parent-side planning also skips
+  relationships marked `embedDirectionReversed`. Nested lookup objects omit the
+  absorbed table's primary key columns (e.g. no `paintId` inside `cars.paint` when
+  `paints` is eliminated).
 - **Absorbed-table cleanup.** Pass 4 drops standalone collections for fully-embedded
   tables, but never drops a Subset overflow collection — the full history must
   survive.

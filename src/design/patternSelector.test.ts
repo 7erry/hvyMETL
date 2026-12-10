@@ -192,6 +192,81 @@ describe('buildMigrationPlan', () => {
     expect(plan.collections.some((collection) => collection.sourceTable === 'company_assets')).toBe(false);
   });
 
+  it('force-embeds a child that hosts a reverse-embedded parent and keeps that parent nested', () => {
+    const model: SqlStructuralModel = {
+      source: 'ddl:oracle',
+      tables: [
+        table({
+          name: 'customers',
+          rowCount: 100,
+          primaryKey: ['customer_id'],
+          columns: [
+            { name: 'customer_id', sqlType: 'INT', bsonType: 'int', nullable: false, isPrimaryKey: true },
+            { name: 'email', sqlType: 'VARCHAR(100)', bsonType: 'string', nullable: false, isPrimaryKey: false },
+          ],
+        }),
+        table({
+          name: 'countries',
+          rowCount: 20,
+          primaryKey: ['country_id'],
+          columns: [
+            { name: 'country_id', sqlType: 'CHAR(2)', bsonType: 'string', nullable: false, isPrimaryKey: true },
+            { name: 'country_name', sqlType: 'VARCHAR(60)', bsonType: 'string', nullable: false, isPrimaryKey: false },
+          ],
+        }),
+        table({
+          name: 'customer_addresses',
+          rowCount: 200,
+          primaryKey: ['address_id'],
+          columns: [
+            { name: 'address_id', sqlType: 'INT', bsonType: 'int', nullable: false, isPrimaryKey: true },
+            { name: 'customer_id', sqlType: 'INT', bsonType: 'int', nullable: false, isPrimaryKey: false },
+            { name: 'street_address', sqlType: 'VARCHAR(100)', bsonType: 'string', nullable: false, isPrimaryKey: false },
+            { name: 'city', sqlType: 'VARCHAR(50)', bsonType: 'string', nullable: false, isPrimaryKey: false },
+            { name: 'country_id', sqlType: 'CHAR(2)', bsonType: 'string', nullable: true, isPrimaryKey: false },
+          ],
+          foreignKeys: [
+            { column: 'customer_id', referencesTable: 'customers', referencesColumn: 'customer_id' },
+            { column: 'country_id', referencesTable: 'countries', referencesColumn: 'country_id' },
+          ],
+        }),
+      ],
+      relationships: [
+        relationship({
+          parentTable: 'customers',
+          childTable: 'customer_addresses',
+          fkColumn: 'customer_id',
+          forceEmbed: true,
+        }),
+        relationship({
+          parentTable: 'countries',
+          childTable: 'customer_addresses',
+          fkColumn: 'country_id',
+          forceEmbed: true,
+          embedDirectionReversed: true,
+        }),
+      ],
+    };
+
+    const plan = buildMigrationPlan(model, WORKLOAD_PROFILES.catalog);
+    const customers = plan.collections.find((collection) => collection.sourceTable === 'customers');
+    if (!customers) throw new Error('customers collection missing from plan');
+
+    expect(isReverseEmbedHostTable('customer_addresses', model)).toBe(true);
+    expect(customers.embeddedArrays).toContainEqual(
+      expect.objectContaining({ field: 'addresses', sourceTable: 'customer_addresses', joinColumn: 'customer_id' }),
+    );
+    const addressItems = (
+      customers.jsonSchema.properties as {
+        addresses?: { items?: { properties?: Record<string, { properties?: Record<string, unknown> }> } };
+      }
+    ).addresses?.items?.properties;
+    expect(addressItems?.country?.properties).toMatchObject({
+      countryName: expect.objectContaining({ bsonType: 'string' }),
+    });
+    expect(plan.collections.map((collection) => collection.sourceTable)).toEqual(['customers']);
+  });
+
   it('embeds the parent into the child collection when embed direction is reversed', () => {
     const model: SqlStructuralModel = {
       source: 'ddl:oracle',
@@ -444,7 +519,6 @@ describe('buildMigrationPlan', () => {
           avgChildrenPerParent: 5,
           maxChildrenPerParent: 10,
           isBounded: true,
-          forceEmbed: true,
         }),
         relationship({
           parentTable: 'paints',

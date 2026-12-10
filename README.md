@@ -5,13 +5,13 @@
 
 [![Node.js](https://img.shields.io/badge/node-%3E%3D20-339933)](package.json)
 [![License: BSL 1.1](https://img.shields.io/badge/license-BSL%201.1-blue)](LICENSE)
-[![Release 11.1.17](https://img.shields.io/badge/release-11.1.17-00ED64)](RELEASE.md#hvymetl-11117)
+[![Release 11.1.18](https://img.shields.io/badge/release-11.1.18-00ED64)](RELEASE.md#hvymetl-11118)
 
 **hvyMETL** (**H**igh **V**olume **M**ongoDB **ETL**) turns a relational schema into pattern-aware MongoDB documents and loads them into Atlas.
 
 [![hvyMETL Studio landing page](web/docs/screenshots/landing-page.png)](https://hvymetl.studio)
 
-**Release:** [`11.1.17`](RELEASE.md#hvymetl-11117) — public landing page at [hvymetl.studio](https://hvymetl.studio). See [RELEASE.md](RELEASE.md) for full release history.
+**Release:** [`11.1.18`](RELEASE.md#hvymetl-11118) — public landing page at [hvymetl.studio](https://hvymetl.studio). See [RELEASE.md](RELEASE.md) for full release history.
 
 ## Key features
 

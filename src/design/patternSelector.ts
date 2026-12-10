@@ -864,22 +864,7 @@ function planChildRelationships(
     const skewed = isOutlierSkewed(relationship);
 
     if (relationship.forceEmbed === true) {
-      if (isReverseEmbedHostTable(childTable.name, model)) {
-        patterns.push({
-          pattern: 'reference',
-          target: `${table.name} -> ${childTable.name}`,
-          reason: `${childTable.name} hosts developer reverse-embedded documents; it remains its own collection instead of folding into ${table.name}.`,
-          knowledgeSource: 'embed-vs-reference.md',
-        });
-        if (isReadHeavy) {
-          addComputedCounter(
-            childTable,
-            relationship,
-            `Reads dominate (${ratioLabel}); storing the ${childTable.name} count avoids an aggregation on every read.`,
-          );
-        }
-        continue;
-      }
+      // Force-embed still absorbs a reverse-embed host; heuristics below do not.
       const field = fullEmbedFieldName(table.name, childTable.name);
       embeddedArrays.push({ field, sourceTable: childTable.name, joinColumn: relationship.fkColumn });
       properties[field] = {

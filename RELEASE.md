@@ -1,3 +1,9 @@
+## hvyMETL 11.1.18
+
+**Landing After image** — customer addresses embed into customers (country stays nested on each address), so the After landing image is 3 collections. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
+
+---
+
 ## hvyMETL 11.1.17
 
 **Landing After image** — The After · MongoDB landing screenshot is the embedded result of the Before 9-table e-commerce schema. Embed overrides fold those tables into 4 collections: customers, customerAddresses, orders, and products. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
