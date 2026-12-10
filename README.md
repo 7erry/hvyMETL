@@ -9,9 +9,9 @@
 
 **hvyMETL** (**H**igh **V**olume **M**ongoDB **ETL**) turns a relational schema into pattern-aware MongoDB documents and loads them into Atlas.
 
-![Migration Studio after design — SQL tables become MongoDB collections](web/docs/screenshots/after-mongodb-diagram.png)
+[![hvyMETL Studio landing page](web/docs/screenshots/landing-page.png)](https://hvymetl.studio)
 
-**Release:** [`11.1.15`](RELEASE.md#hvymetl-11115) — see [RELEASE.md](RELEASE.md) for full release history.
+**Release:** [`11.1.15`](RELEASE.md#hvymetl-11115) — public landing page at [hvymetl.studio](https://hvymetl.studio). See [RELEASE.md](RELEASE.md) for full release history.
 
 ## Key features
 
