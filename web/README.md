@@ -10,7 +10,7 @@ design engine, RAG layer, and artifacts as `npm run hvymetl`.
 
 **After · MongoDB** — AI/RAG migration plan with collapsible controls and transformation summary.
 
-![After MongoDB diagram — 31 SQL tables to 20 MongoDB collections](docs/screenshots/after-mongodb-diagram.png)
+![After MongoDB diagram — 9 SQL tables to 4 MongoDB collections](docs/screenshots/after-mongodb-diagram.png)
 
 ## Prerequisites
 
