@@ -303,10 +303,11 @@ See **[web/README.md](web/README.md)** (screenshots & how-to) and
 
 ## Tutorials
 
-Short studio recordings. GitHub plays each file on its own page. The same links are on **Help** in Migration Studio.
+Studio tutorials on **Help**. Videos play from GitHub.
 
-| Video | What it shows |
+| Tutorial | What it shows |
 | --- | --- |
+| [Intro to DOM](docs/tutorials/00-intro-to-dom.mp4) | Document-model slides, then person, name, address, and geo side by side as SQL and MongoDB |
 | [ESR compound indexes](docs/tutorials/08-esr-compound-indexes.mp4) | Order a compound index Equality, Sort, Range, then prove it with explain |
 | [ERWin full migration](docs/tutorials/01-erwin-full-migration.mp4) | Import an ERWin diagram, design, export, run the pipeline, verify |
 | [Schema Creator](docs/tutorials/02-creator.mp4) | Draw tables and foreign keys |

@@ -1,0 +1,17 @@
+Welcome to Heavy Metal Studio. This intro is the document model, on a schema small enough to see the whole move from SQL to MongoDB.
+
+John Doe is one person. A relational database does not store him that way. Date of birth and the retirement fund live on the person table. First and last name live on name. The work address, street, city, and postal code, lives on address. Longitude and latitude live on geo, joined to that address. Four tables, and a join every time the application wants the whole person.
+
+You have seen this at a larger scale. Thousands of tables. Application objects pass through an ORM, and the mapping config becomes the bottleneck. A document stores the object directly. A table becomes a collection, a row becomes a document, a column becomes a field, and a join becomes an embed.
+
+Here is that schema in the studio. Person, name, address, and geo, with the foreign keys drawn on the canvas.
+
+The application reads the whole person, so address is forced into the person document, and the single-view profile designs the fold. Four tables become one collection.
+
+Split the canvas. SQL stays on the left. On the right, the MongoDB model is one person document. Name is nested, first and last. Address is an array, and geo sits inside it: a type, a longitude, and a latitude. Date of birth is a date. The retirement fund is a number on the person.
+
+Written out, that document is John Doe. Name, John Doe. A work address at 16 Hatfields, London, SE1 8DJ. A geo point over the city. Born April 1st, 1977. A retirement fund of 1,292,815.75. One read. No join.
+
+Developers choose this model because it matches the object in code, it can hold any shape, and the types are real BSON. Bring the next schema into Heavy Metal Studio and watch the same fold.
+
+Spoken form: "lives" is pronounced livz.

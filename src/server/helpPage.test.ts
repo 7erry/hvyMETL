@@ -9,7 +9,9 @@ describe('loadHelpPageHtml', () => {
   it('links the GitHub README and embeds each tutorial video', () => {
     const html = loadHelpPageHtml(ROOT);
     expect(html).toContain('https://github.com/7erry/hvyMETL/blob/main/README.md');
+    expect(html).not.toContain('href="/?tutorial=intro-to-dom"');
     const files = [
+      '00-intro-to-dom.mp4',
       '08-esr-compound-indexes.mp4',
       '07-mcp-server-magic.mp4',
       '06-accessed-together.mp4',
