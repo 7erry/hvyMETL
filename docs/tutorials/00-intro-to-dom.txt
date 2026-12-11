@@ -14,4 +14,4 @@ Written out, that document is John Doe. Name, John Doe. A work address at 16 Hat
 
 Developers choose this model because it matches the object in code, it can hold any shape, and the types are real BSON. Bring the next schema into Heavy Metal Studio and watch the same fold.
 
-Spoken form: "lives" is pronounced livz.
+Spoken form: "live" is pronounced lyv. "lives" is pronounced livz.
