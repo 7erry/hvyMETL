@@ -65,7 +65,7 @@ export function LandingPage({ onSignIn }: LandingPageProps) {
             <a href="https://github.com/7erry/hvyMETL" target="_blank" rel="noopener noreferrer">
               GitHub
             </a>
-            <a href="/help">Docs</a>
+            <a href="/help">Help</a>
             <a href="/terms">Terms</a>
             <button type="button" className="primary" onClick={onSignIn}>
               Sign In
