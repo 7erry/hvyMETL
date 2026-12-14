@@ -12,6 +12,7 @@ describe('loadHelpPageHtml', () => {
     expect(html).not.toContain('href="/?tutorial=intro-to-dom"');
     const files = [
       '00-intro-to-dom.mp4',
+      '09-schemaless-myth.mp4',
       '08-esr-compound-indexes.mp4',
       '07-mcp-server-magic.mp4',
       '06-accessed-together.mp4',
