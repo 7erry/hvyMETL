@@ -62,6 +62,9 @@ The dialog has two paths: **Import Schema (DDL/File)** and **Connect Live Databa
 | **AI-Powered DDL Export** | Full-screen artifact editor (editable + per-file download) | `POST /api/export/migration` + prompts |
 | **Repository codegen** | Language dropdown + **Generate repositories** (13 MongoDB client drivers) | `GET /api/repogen/languages`, `POST /api/repogen/generate` |
 | **Full pipeline** | Header → **Run Full Pipeline** (ML design → shaped CSV import → Atlas persistence) | `GET /api/pipeline/config`, `POST /api/pipeline/run`, `GET /api/pipeline/executions` |
+| **Changelog** | Developer rail → saved Shell connection, database, and collection → **Generate from collection**, then edit and **Save** for that collection in this browser | `POST /api/bsonlog/generate`, `POST /api/bsonlog/validate`, `POST /api/bsonlog/parse` |
+
+Changelog can generate a BSONLog changelog from a saved connection, database, and collection, then edit and save it per collection in this browser.
 
 Artifact purposes (migration plan, design report, RAG prompts, repository layer):
 [15-migration-artifacts.md](15-migration-artifacts.md).
@@ -101,6 +104,9 @@ All six pipeline steps (Knowledge + RAG, profiles, design, ETL, import, codegen)
 | `POST` | `/api/reflection-jobs/:jobId/start` | — | Start schedule on API server |
 | `POST` | `/api/reflection-jobs/:jobId/stop` | — | Pause schedule |
 | `DELETE` | `/api/reflection-jobs/:jobId` | — | Destroy job |
+| `POST` | `/api/bsonlog/generate` | `{ uri, database, collection }` | `{ text }` YAML from `bsonlog generate`. Temp file only; nothing is written into the repo. |
+| `POST` | `/api/bsonlog/validate` | `{ text }` | `{ ok: true }` or `{ error }`. File only; no Mongo write. |
+| `POST` | `/api/bsonlog/parse` | `{ text }` | `{ changeSets }` from the changelog text |
 
 Manager View → **Configure** → **Lessons learned — scheduled reflection** drives the same API.
 

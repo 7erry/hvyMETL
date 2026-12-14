@@ -2483,6 +2483,31 @@ textarea {
   background: var(--mdb-black);
 }
 
+.changelog-view__pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+  max-width: 52rem;
+}
+
+.changelog-view__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 12rem;
+}
+
+.changelog-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.changelog-view__note {
+  color: var(--mdb-gray-light-2);
+}
+
 .changelog-view__input {
   display: flex;
   flex-direction: column;
@@ -11062,3 +11087,4 @@ button.large,
     justify-content: center;
   }
 }
+

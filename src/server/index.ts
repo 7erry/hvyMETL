@@ -30,6 +30,7 @@ import { loadKnowledgeBase } from '../rag/chunker.js';
 import { createRetrievalConfigFromEnv, retrieve } from '../rag/retrieval.js';
 import { buildPromptBundle, buildRetrievalQuery } from '../rag/promptBundle.js';
 import { parseChangelog } from '../bsonlog/parseChangelog.js';
+import { createBsonlogRouter } from './bsonlogRoutes.js';
 import { parseDdlToModel } from '../utilities/ddlParser.js';
 import {
   normalizeSchemaImportContent,
@@ -552,6 +553,8 @@ app.post('/api/bsonlog/parse', (req, res) => {
   }
   res.json({ changeSets: result.changeSets });
 });
+
+app.use('/api/bsonlog', ...requireRole(['admin', 'developer']), createBsonlogRouter());
 
 /** Instant schema import from one DDL query / script. */
 app.post('/api/schema/import-ddl', (req, res) => {

@@ -74,6 +74,33 @@ export async function parseBsonlogChangelog(text: string): Promise<BsonlogChange
   return data.changeSets;
 }
 
+export async function generateBsonlogFromCollection(input: {
+  uri: string;
+  database: string;
+  collection: string;
+}): Promise<string> {
+  const res = await apiFetch(`${base}/api/bsonlog/generate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await readApiError(res));
+  const data = (await res.json()) as { text?: string };
+  if (typeof data.text !== 'string' || !data.text.trim()) {
+    throw new Error('bsonlog generate returned an empty changelog.');
+  }
+  return data.text;
+}
+
+export async function validateBsonlogChangelog(text: string): Promise<void> {
+  const res = await apiFetch(`${base}/api/bsonlog/validate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) throw new Error(await readApiError(res));
+}
+
 export async function inferProfile(model: SqlStructuralModel): Promise<ProfileInference> {
   const res = await apiFetch(`${base}/api/profiles/infer`, {
     method: 'POST',
