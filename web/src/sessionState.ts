@@ -74,7 +74,7 @@ export type MigrationArtifacts = {
   };
 };
 
-export type AppView = 'diagram' | 'migration' | 'shell' | 'aggregation' | 'query' | 'schemaCreator';
+export type AppView = 'diagram' | 'migration' | 'shell' | 'aggregation' | 'query' | 'schemaCreator' | 'changelog';
 
 export type SchemaPhase = 'before' | 'after';
 
@@ -199,6 +199,7 @@ export function loadSessionState(userId?: string): SessionState {
       rest.view === 'aggregation' ||
       rest.view === 'query' ||
       rest.view === 'schemaCreator' ||
+      rest.view === 'changelog' ||
       rest.view === 'diagram'
         ? rest.view
         : 'diagram';

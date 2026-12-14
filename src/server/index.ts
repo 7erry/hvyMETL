@@ -29,6 +29,7 @@ import { inferWorkloadProfile } from '../profiles/inferProfile.js';
 import { loadKnowledgeBase } from '../rag/chunker.js';
 import { createRetrievalConfigFromEnv, retrieve } from '../rag/retrieval.js';
 import { buildPromptBundle, buildRetrievalQuery } from '../rag/promptBundle.js';
+import { parseChangelog } from '../bsonlog/parseChangelog.js';
 import { parseDdlToModel } from '../utilities/ddlParser.js';
 import {
   normalizeSchemaImportContent,
@@ -539,6 +540,17 @@ app.post('/api/profiles/infer', (req, res) => {
   } catch (error) {
     res.status(400).json({ error: String(error) });
   }
+});
+
+/** Parse a BSONLog databaseChangeLog (YAML or JSON) for the changelog view. */
+app.post('/api/bsonlog/parse', (req, res) => {
+  const text = typeof req.body?.text === 'string' ? req.body.text : '';
+  const result = parseChangelog(text);
+  if (!result.ok) {
+    res.status(400).json({ error: result.error });
+    return;
+  }
+  res.json({ changeSets: result.changeSets });
 });
 
 /** Instant schema import from one DDL query / script. */

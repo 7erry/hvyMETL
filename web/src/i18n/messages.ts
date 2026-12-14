@@ -10,6 +10,7 @@ export type MessageKey =
   | 'nav.shell'
   | 'nav.aggregation'
   | 'nav.query'
+  | 'nav.changelog'
   | 'nav.copilot'
   | 'nav.roles'
   | 'nav.settings'
@@ -341,6 +342,7 @@ const en: MessageCatalog = {
   'nav.shell': 'Shell',
   'nav.aggregation': 'Aggregate',
   'nav.query': 'Query',
+  'nav.changelog': 'Changelog',
   'nav.copilot': 'Copilot',
   'nav.roles': 'Roles',
   'nav.settings': 'Settings',
@@ -690,6 +692,7 @@ const pt: MessageCatalog = {
   'nav.shell': 'Shell',
   'nav.aggregation': 'Agregar',
   'nav.query': 'Consulta',
+  'nav.changelog': 'Changelog',
   'nav.copilot': 'Copiloto',
   'nav.roles': 'Funções',
   'nav.settings': 'Configurações',
@@ -1041,6 +1044,7 @@ const es: MessageCatalog = {
   'nav.shell': 'Shell',
   'nav.aggregation': 'Agregar',
   'nav.query': 'Consulta',
+  'nav.changelog': 'Cambios',
   'nav.copilot': 'Copiloto',
   'nav.roles': 'Roles',
   'nav.settings': 'Configuración',
@@ -1392,6 +1396,7 @@ const zhCN: MessageCatalog = {
   'nav.shell': 'Shell',
   'nav.aggregation': '聚合',
   'nav.query': '查询',
+  'nav.changelog': '变更日志',
   'nav.copilot': '助手',
   'nav.roles': '角色',
   'nav.settings': '设置',
@@ -1728,6 +1733,7 @@ const hi: MessageCatalog = {
   'nav.shell': 'शेल',
   'nav.aggregation': 'एग्रीगेट',
   'nav.query': 'क्वेरी',
+  'nav.changelog': 'चेंजलॉग',
   'nav.copilot': 'कोपायलट',
   'nav.roles': 'भूमिकाएँ',
   'nav.settings': 'सेटिंग्स',

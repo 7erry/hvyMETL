@@ -1,3 +1,4 @@
+import type { BsonlogChangeSet } from '../../src/bsonlog/parseChangelog.ts';
 import type { DiagramExport, Dialect, Profile, SqlStructuralModel } from './types';
 import type { CustomProfileInput, ProfileRequestFields, WorkloadProfile } from './customProfileShared';
 import { formatAuthError, toAuthError } from './auth/authErrors';
@@ -61,6 +62,17 @@ export type ProfileInference = {
   confidence: 'high' | 'medium' | 'low';
   reason: string;
 };
+
+export async function parseBsonlogChangelog(text: string): Promise<BsonlogChangeSet[]> {
+  const res = await apiFetch(`${base}/api/bsonlog/parse`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) throw new Error(await readApiError(res));
+  const data = (await res.json()) as { changeSets: BsonlogChangeSet[] };
+  return data.changeSets;
+}
 
 export async function inferProfile(model: SqlStructuralModel): Promise<ProfileInference> {
   const res = await apiFetch(`${base}/api/profiles/infer`, {

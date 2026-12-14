@@ -11,6 +11,7 @@ export type AppNavId =
   | 'shell'
   | 'aggregation'
   | 'query'
+  | 'changelog'
   | 'copilot'
   | 'roles'
   | 'settings';
@@ -22,6 +23,7 @@ type AppNavRailProps = {
   shellAvailable?: boolean;
   aggregationAvailable?: boolean;
   queryAvailable?: boolean;
+  changelogAvailable?: boolean;
   schemaCreatorAvailable?: boolean;
   rolesAvailable?: boolean;
 };
@@ -158,6 +160,16 @@ function IconCopilot(): ReactElement {
   );
 }
 
+function IconChangelog(): ReactElement {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="7" cy="7" r="2.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="7" cy="17" r="2.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M7 9.25v5.5M11 7h8M11 17h8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function IconRoles(): ReactElement {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -196,6 +208,7 @@ const PRIMARY_ITEMS: { id: AppNavId; labelKey: MessageKey; icon: ReactNode }[] =
   { id: 'shell', labelKey: 'nav.shell', icon: <IconShell /> },
   { id: 'aggregation', labelKey: 'nav.aggregation', icon: <IconAggregation /> },
   { id: 'query', labelKey: 'nav.query', icon: <IconQuery /> },
+  { id: 'changelog', labelKey: 'nav.changelog', icon: <IconChangelog /> },
   { id: 'copilot', labelKey: 'nav.copilot', icon: <IconCopilot /> },
   { id: 'roles', labelKey: 'nav.roles', icon: <IconRoles /> },
 ];
@@ -233,6 +246,7 @@ export function AppNavRail({
   shellAvailable = true,
   aggregationAvailable = true,
   queryAvailable = true,
+  changelogAvailable = true,
   schemaCreatorAvailable = true,
   rolesAvailable = true,
 }: AppNavRailProps): ReactElement {
@@ -251,6 +265,7 @@ export function AppNavRail({
               (item.id === 'shell' && !shellAvailable) ||
               (item.id === 'aggregation' && !aggregationAvailable) ||
               (item.id === 'query' && !queryAvailable) ||
+              (item.id === 'changelog' && !changelogAvailable) ||
               (item.id === 'schemaCreator' && !schemaCreatorAvailable) ||
               (item.id === 'roles' && !rolesAvailable)
             }

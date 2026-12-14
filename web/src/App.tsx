@@ -22,6 +22,7 @@ import { PipelineHistoryPanel } from './components/PipelineHistoryPanel';
 import { MigrationWorkflowBar } from './components/MigrationWorkflowBar';
 import { DiagramViewSelector } from './components/DiagramViewSelector';
 import { DiagramDualCanvasLayout } from './components/DiagramDualCanvasLayout';
+import { ChangelogView } from './components/ChangelogView';
 import { isDualDiagramView, reconcileDiagramViewWithSchemaPhase } from './diagramViewMode';
 import type { SchemaPhase } from './components/SchemaPhaseToggle';
 import { ResizableSplit } from './components/ResizableSplit';
@@ -133,6 +134,7 @@ type StudioNavRailProps = {
   shellAvailable: boolean;
   aggregationAvailable: boolean;
   queryAvailable: boolean;
+  changelogAvailable: boolean;
   schemaCreatorAvailable: boolean;
   rolesAvailable: boolean;
 };
@@ -144,6 +146,7 @@ function StudioNavRail({
   shellAvailable,
   aggregationAvailable,
   queryAvailable,
+  changelogAvailable,
   schemaCreatorAvailable,
   rolesAvailable,
 }: StudioNavRailProps) {
@@ -156,6 +159,7 @@ function StudioNavRail({
       shellAvailable={shellAvailable}
       aggregationAvailable={aggregationAvailable}
       queryAvailable={queryAvailable}
+      changelogAvailable={changelogAvailable}
       schemaCreatorAvailable={schemaCreatorAvailable}
       rolesAvailable={rolesAvailable}
       onSelect={(id) => {
@@ -307,6 +311,7 @@ export default function App() {
     if (initial === 'shell') return 'shell';
     if (initial === 'aggregation') return 'aggregation';
     if (initial === 'query') return 'query';
+    if (initial === 'changelog') return 'changelog';
     if (initial === 'schemaCreator') return 'schemaCreator';
     return 'schema';
   });
@@ -398,6 +403,9 @@ export default function App() {
         case 'query':
           setSessionField('view', 'query');
           break;
+        case 'changelog':
+          setSessionField('view', 'changelog');
+          break;
         case 'copilot':
           break;
         case 'roles':
@@ -423,13 +431,14 @@ export default function App() {
     if (view === 'shell') setActiveNav('shell');
     if (view === 'aggregation') setActiveNav('aggregation');
     if (view === 'query') setActiveNav('query');
+    if (view === 'changelog') setActiveNav('changelog');
     if (view === 'schemaCreator') setActiveNav('schemaCreator');
   }, [view]);
 
   useEffect(() => {
     if (
       uiRole === 'manager' &&
-      (view === 'shell' || view === 'aggregation' || view === 'query' || view === 'schemaCreator')
+      (view === 'shell' || view === 'aggregation' || view === 'query' || view === 'changelog' || view === 'schemaCreator')
     ) {
       setSessionField('view', 'diagram');
       setActiveNav('schema');
@@ -1797,6 +1806,7 @@ export default function App() {
         shellAvailable={uiRole === 'developer'}
         aggregationAvailable={uiRole === 'developer'}
         queryAvailable={uiRole === 'developer'}
+        changelogAvailable={uiRole === 'developer'}
         schemaCreatorAvailable={uiRole === 'developer'}
         rolesAvailable={access.canSwitchUiRole}
       />
@@ -1807,6 +1817,8 @@ export default function App() {
           <AggregationBuilderView />
         ) : view === 'query' && uiRole === 'developer' ? (
           <VisualQueryView />
+        ) : view === 'changelog' && uiRole === 'developer' ? (
+          <ChangelogView />
         ) : view === 'schemaCreator' && uiRole === 'developer' ? (
           <SchemaCreatorView
             initialModel={model}

@@ -2471,6 +2471,69 @@ textarea {
   min-height: 0;
 }
 
+.changelog-view {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: var(--mdb-black);
+}
+
+.changelog-view__input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 52rem;
+}
+
+.changelog-view textarea {
+  min-height: 8rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.changelog-view__error {
+  color: var(--mdb-red, #c7384f);
+}
+
+.changelog-view__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changelog-view__entry {
+  border: 1px solid var(--mdb-green-dark-2);
+  border-radius: 8px;
+  background: var(--mdb-gray-dark-4);
+}
+
+.changelog-view__entry details {
+  padding: 0.65rem 0.85rem;
+}
+
+.changelog-view__entry summary {
+  display: flex;
+  gap: 0.75rem;
+  cursor: pointer;
+}
+
+.changelog-view__author,
+.changelog-view__names {
+  color: var(--mdb-gray-light-2);
+}
+
+.changelog-view__entry pre {
+  overflow: auto;
+  margin: 0.35rem 0 0.75rem;
+}
+
 .mongo-shell {
   flex: 1;
   display: flex;
