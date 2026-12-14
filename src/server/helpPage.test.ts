@@ -24,7 +24,10 @@ describe('loadHelpPageHtml', () => {
     ];
     let previous = -1;
     for (const file of files) {
-      const url = `https://raw.githubusercontent.com/7erry/hvyMETL/main/docs/tutorials/${file}`;
+      const url =
+        file === '09-schemaless-myth.mp4'
+          ? `https://raw.githubusercontent.com/7erry/hvyMETL/main/docs/tutorials/${file}?v=2`
+          : `https://raw.githubusercontent.com/7erry/hvyMETL/main/docs/tutorials/${file}`;
       const at = html.indexOf(`<video controls playsinline preload="metadata" src="${url}">`);
       expect(at).toBeGreaterThan(previous);
       previous = at;
