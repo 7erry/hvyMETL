@@ -308,6 +308,7 @@ Studio tutorials on **Help**. Videos play from GitHub.
 | Tutorial | What it shows |
 | --- | --- |
 | [Intro to DOM](docs/tutorials/00-intro-to-dom.mp4) | Document-model slides, then person, name, address, and geo side by side as SQL and MongoDB |
+| [From SQL to Atlas in minutes!](docs/tutorials/10-sql-to-atlas.mp4) | PostgreSQL Blog CMS schema, Force embed, export artifacts, the full pipeline, and an Architecture Review |
 | [Schemaless Myth & Silent Bugs](docs/tutorials/09-schemaless-myth.mp4) | SQL constraints become $jsonSchema, then application checks and a BSONLog audit |
 | [ESR compound indexes](docs/tutorials/08-esr-compound-indexes.mp4) | Order a compound index Equality, Sort, Range, then prove it with explain |
 | [ERWin full migration](docs/tutorials/01-erwin-full-migration.mp4) | Import an ERWin diagram, design, export, run the pipeline, verify |
