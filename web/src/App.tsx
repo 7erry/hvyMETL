@@ -737,8 +737,8 @@ export default function App() {
 
   const effectiveCollectionPositions = useMemo(() => {
     if (!migrationPlan) return collectionPositions;
-    return initialCollectionPositions(migrationPlan, positions, collectionPositions);
-  }, [migrationPlan, positions, collectionPositions]);
+    return initialCollectionPositions(migrationPlan, positions, collectionPositions, model);
+  }, [migrationPlan, positions, collectionPositions, model]);
 
   const selectedTableModel = useMemo(
     () => model?.tables.find((t) => t.name === selectedTable) ?? null,
@@ -1274,7 +1274,7 @@ export default function App() {
       schemaPhase: 'after',
       diagramViewMode: reconcileDiagramViewWithSchemaPhase('after', prev.diagramViewMode),
       selectedCollection: null,
-      collectionPositions: initialCollectionPositions(plan, prev.positions, {}),
+      collectionPositions: initialCollectionPositions(plan, prev.positions, {}, model),
     }));
     setStatus(`Loaded pipeline run ${execution.executionId}.`);
     if (ddl.trim()) {
@@ -1377,6 +1377,7 @@ export default function App() {
           result.plan as { collections: CollectionPlan[] },
           prev.positions,
           {},
+          model,
         ),
         selectedCollection: null,
         schemaPhase: 'after',
@@ -2264,6 +2265,7 @@ export default function App() {
                         onToggleFieldPath={toggleCollectionFieldPath}
                         onGeneratePlan={() => void handleGeneratePlan()}
                         generating={designingPlan}
+                        model={model}
                       />
                     );
 

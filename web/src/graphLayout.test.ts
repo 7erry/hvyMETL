@@ -1,187 +1,288 @@
 import { describe, expect, it } from 'vitest';
-import { layoutGraph, layoutSqlModel, estimateTableNodeSize, MONGO_GRAPH_LAYOUT_OPTIONS, DIAGRAM_TWO_DOT_GAP } from './graphLayout';
-import type { SqlStructuralModel } from './types';
+import {
+  layoutGraph,
+  layoutMigrationPlan,
+  layoutSqlModel,
+  estimateTableNodeSize,
+  estimateCollectionNodeSize,
+  MONGO_GRAPH_LAYOUT_OPTIONS,
+  DIAGRAM_TWO_DOT_GAP,
+} from './graphLayout';
+import type { CollectionPlan, MigrationPlan } from './migrationPlanTypes';
+import type { SqlStructuralModel, TableModel } from './types';
+
+function table(
+  name: string,
+  foreignKeys: { column: string; referencesTable: string }[] = [],
+): TableModel {
+  return {
+    name,
+    columns: [
+      { name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true },
+      ...foreignKeys.map((fk) => ({
+        name: fk.column,
+        sqlType: 'INT',
+        nullable: false,
+        isPrimaryKey: false,
+      })),
+    ],
+    primaryKey: ['id'],
+    foreignKeys: foreignKeys.map((fk) => ({ ...fk, referencesColumn: 'id' })),
+    rowCount: 0,
+  } as TableModel;
+}
+
+function addColumns(item: TableModel, columns: { name: string; sqlType?: string }[]): TableModel {
+  for (const column of columns) {
+    item.columns.push({
+      name: column.name,
+      sqlType: column.sqlType ?? 'TEXT',
+      nullable: true,
+      isPrimaryKey: false,
+    } as TableModel['columns'][number]);
+  }
+  return item;
+}
+
+function stackedHeight(model: SqlStructuralModel): number {
+  const cards = model.tables.reduce((sum, item) => sum + estimateTableNodeSize(item).height, 0);
+  return cards + DIAGRAM_TWO_DOT_GAP * (model.tables.length - 1);
+}
+
+function blockSpan(
+  model: SqlStructuralModel,
+  positions: Record<string, { x: number; y: number }>,
+  names: string[],
+): number {
+  let top = Number.POSITIVE_INFINITY;
+  let bottom = 0;
+  for (const name of names) {
+    const item = model.tables.find((entry) => entry.name === name);
+    const point = positions[name];
+    if (!item || !point) continue;
+    top = Math.min(top, point.y);
+    bottom = Math.max(bottom, point.y + estimateTableNodeSize(item).height);
+  }
+  return bottom - top;
+}
+
+function lookupModel(): SqlStructuralModel {
+  const status = addColumns(table('status'), [{ name: 'code' }]);
+  const category = addColumns(table('category'), [{ name: 'code' }]);
+  const alpha = addColumns(
+    table('alpha', [
+      { column: 'status_id', referencesTable: 'status' },
+      { column: 'category_id', referencesTable: 'category' },
+    ]),
+    [{ name: 'memo' }, { name: 'extra' }],
+  );
+  const beta = addColumns(
+    table('beta', [
+      { column: 'status_id', referencesTable: 'status' },
+      { column: 'category_id', referencesTable: 'category' },
+    ]),
+    [{ name: 'memo' }, { name: 'extra' }],
+  );
+  return { source: 'test', tables: [status, category, alpha, beta] } as SqlStructuralModel;
+}
+
+function planFor(model: SqlStructuralModel): MigrationPlan {
+  const collections: CollectionPlan[] = model.tables.map((item) => ({
+    name: item.name,
+    sourceTable: item.name,
+    mergedTables: [item.name],
+    idDerivation: { sourceColumns: ['id'], strategy: 'direct' },
+    patterns: [],
+    jsonSchema: { bsonType: 'object', properties: { id: { bsonType: 'string' } } },
+    indexes: [],
+    embeddedArrays: [],
+    extendedReferences: [],
+    computedFields: [],
+  }));
+  return {
+    source: model.source,
+    profileId: 'dev',
+    generatedAt: '2026-01-01T00:00:00.000Z',
+    collections,
+  };
+}
 
 describe('graphLayout', () => {
-  it('places related tables in the same cluster with horizontal spacing', () => {
-    const model: SqlStructuralModel = {
+  it('places a parent left of its child and keeps a disconnected table outside that pair', () => {
+    const model = {
       source: 'test',
       tables: [
-        {
-          name: 'users',
-          columns: [{ name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true }],
-          primaryKey: ['id'],
-          foreignKeys: [],
-          rowCount: 0,
-        },
-        {
-          name: 'posts',
-          columns: [
-            { name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true },
-            { name: 'user_id', sqlType: 'INT', nullable: false, isPrimaryKey: false },
-          ],
-          primaryKey: ['id'],
-          foreignKeys: [
-            {
-              column: 'user_id',
-              referencesTable: 'users',
-              referencesColumn: 'id',
-            },
-          ],
-          rowCount: 0,
-        },
-        {
-          name: 'inventory',
-          columns: [{ name: 'sku', sqlType: 'TEXT', nullable: false, isPrimaryKey: true }],
-          primaryKey: ['sku'],
-          foreignKeys: [],
-          rowCount: 0,
-        },
+        table('users'),
+        table('posts', [{ column: 'user_id', referencesTable: 'users' }]),
+        table('inventory'),
       ],
-    };
+    } as SqlStructuralModel;
 
     const positions = layoutSqlModel(model);
-    expect(positions.posts.x).toBeLessThan(positions.users.x);
-    const usersPostsDistance = Math.hypot(
-      positions.posts.x - positions.users.x,
-      positions.posts.y - positions.users.y,
-    );
-    expect(usersPostsDistance).toBeGreaterThan(200);
-    const inventoryDistance = Math.hypot(
-      positions.inventory.x - positions.posts.x,
-      positions.inventory.y - positions.posts.y,
-    );
-    expect(inventoryDistance).toBeGreaterThan(usersPostsDistance);
+    expect(positions.users!.x).toBeLessThan(positions.posts!.x);
+    const postsWidth = estimateTableNodeSize(model.tables[1]!).width;
+    const columnStep = positions.posts!.x - positions.users!.x;
+    expect(columnStep).toBeGreaterThanOrEqual(postsWidth);
+    expect(columnStep).toBeLessThan(postsWidth + 40);
+    const pairDistance = Math.hypot(positions.posts!.x - positions.users!.x, positions.posts!.y - positions.users!.y);
+    expect(pairDistance).toBeGreaterThan(200);
+    expect(positions.inventory!.x).toBeGreaterThan(positions.posts!.x);
+    const pairMidX = (positions.users!.x + positions.posts!.x) / 2;
+    const pairMidY = (positions.users!.y + positions.posts!.y) / 2;
+    const inventoryDistance = Math.hypot(positions.inventory!.x - pairMidX, positions.inventory!.y - pairMidY);
+    expect(inventoryDistance).toBeGreaterThan(pairDistance);
   });
 
   it('leaves two canvas dots vertical gap between stacked Before SQL tables', () => {
-    const model: SqlStructuralModel = {
+    const model = {
       source: 'test',
       tables: [
-        {
-          name: 'parents',
-          columns: [{ name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true }],
-          primaryKey: ['id'],
-          foreignKeys: [],
-          rowCount: 0,
-        },
-        {
-          name: 'child_a',
-          columns: [
-            { name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true },
-            { name: 'parent_id', sqlType: 'INT', nullable: false, isPrimaryKey: false },
-            { name: 'note', sqlType: 'TEXT', nullable: true, isPrimaryKey: false },
-          ],
-          primaryKey: ['id'],
-          foreignKeys: [{ column: 'parent_id', referencesTable: 'parents', referencesColumn: 'id' }],
-          rowCount: 0,
-        },
-        {
-          name: 'child_b',
-          columns: [
-            { name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true },
-            { name: 'parent_id', sqlType: 'INT', nullable: false, isPrimaryKey: false },
-          ],
-          primaryKey: ['id'],
-          foreignKeys: [{ column: 'parent_id', referencesTable: 'parents', referencesColumn: 'id' }],
-          rowCount: 0,
-        },
+        table('parents'),
+        table('child_a', [{ column: 'parent_id', referencesTable: 'parents' }]),
+        table('child_b', [{ column: 'parent_id', referencesTable: 'parents' }]),
       ],
-    };
+    } as SqlStructuralModel;
+    addColumns(model.tables[1]!, [
+      { name: 'note' },
+      { name: 'created_at', sqlType: 'TIMESTAMP' },
+    ]);
 
     const positions = layoutSqlModel(model);
-    const upper = positions.child_a.y <= positions.child_b.y ? 'child_a' : 'child_b';
+    const upper = positions.child_a!.y <= positions.child_b!.y ? 'child_a' : 'child_b';
     const lower = upper === 'child_a' ? 'child_b' : 'child_a';
-    const upperTable = model.tables.find((table) => table.name === upper)!;
+    const upperTable = model.tables.find((item) => item.name === upper)!;
     const upperSize = estimateTableNodeSize(upperTable);
-    const verticalStep = positions[lower].y - positions[upper].y;
+    const verticalStep = positions[lower]!.y - positions[upper]!.y;
     expect(verticalStep).toBeGreaterThanOrEqual(upperSize.height + DIAGRAM_TWO_DOT_GAP);
-    expect(positions.child_a.x).toBe(positions.child_b.x);
+    expect(positions.child_a!.x).toBe(positions.child_b!.x);
   });
 
-  it('does not reserve space for empty SQL role columns', () => {
-    const model: SqlStructuralModel = {
-      source: 'test',
-      tables: [
-        {
-          name: 'users',
-          columns: [{ name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true }],
-          primaryKey: ['id'],
-          foreignKeys: [],
-          rowCount: 0,
-        },
-        {
-          name: 'posts',
-          columns: [
-            { name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true },
-            { name: 'user_id', sqlType: 'INT', nullable: false, isPrimaryKey: false },
-          ],
-          primaryKey: ['id'],
-          foreignKeys: [
-            { column: 'user_id', referencesTable: 'users', referencesColumn: 'id' },
-          ],
-          rowCount: 0,
-        },
-      ],
-    };
-
+  it('keeps a two-column lookup at full card height on one row', () => {
+    const model = lookupModel();
     const positions = layoutSqlModel(model);
-    const postsWidth = estimateTableNodeSize(model.tables[1]!).width;
-    const columnStep = positions.users.x - positions.posts.x;
-    // One role gap only — not an empty middle column of ~nodeWidth.
-    expect(columnStep).toBeGreaterThanOrEqual(postsWidth);
-    expect(columnStep).toBeLessThan(postsWidth + 40);
+    const status = model.tables.find((item) => item.name === 'status')!;
+    expect(positions.status!.y).toBe(positions.category!.y);
+    expect(positions.status!.x).not.toBe(positions.category!.x);
+    expect(positions.alpha!.y - positions.status!.y).toBeGreaterThanOrEqual(estimateTableNodeSize(status).height);
   });
 
-  it('places hub tables between outgoing-only and incoming-only tables', () => {
-    const model: SqlStructuralModel = {
+  it('places a payload-free two-key table between the tables it references', () => {
+    const model = {
       source: 'test',
       tables: [
-        {
-          name: 'refdata_status',
-          columns: [{ name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true }],
-          primaryKey: ['id'],
-          foreignKeys: [],
-          rowCount: 0,
-        },
-        {
-          name: 'orders',
-          columns: [
-            { name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true },
-            { name: 'status_id', sqlType: 'INT', nullable: false, isPrimaryKey: false },
-            { name: 'customer_id', sqlType: 'INT', nullable: false, isPrimaryKey: false },
-          ],
-          primaryKey: ['id'],
-          foreignKeys: [
-            { column: 'status_id', referencesTable: 'refdata_status', referencesColumn: 'id' },
-            { column: 'customer_id', referencesTable: 'customers', referencesColumn: 'id' },
-          ],
-          rowCount: 0,
-        },
-        {
-          name: 'customers',
-          columns: [{ name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true }],
-          primaryKey: ['id'],
-          foreignKeys: [],
-          rowCount: 0,
-        },
-        {
-          name: 'order_lines',
-          columns: [
-            { name: 'id', sqlType: 'INT', nullable: false, isPrimaryKey: true },
-            { name: 'order_id', sqlType: 'INT', nullable: false, isPrimaryKey: false },
-          ],
-          primaryKey: ['id'],
-          foreignKeys: [{ column: 'order_id', referencesTable: 'orders', referencesColumn: 'id' }],
-          rowCount: 0,
-        },
+        table('customers'),
+        table('products'),
+        table('memberships', [
+          { column: 'customer_id', referencesTable: 'customers' },
+          { column: 'product_id', referencesTable: 'products' },
+        ]),
+      ],
+    } as SqlStructuralModel;
+    const positions = layoutSqlModel(model);
+    expect(positions.memberships).toBeDefined();
+    const left = Math.min(positions.customers!.x, positions.products!.x);
+    const right = Math.max(positions.customers!.x, positions.products!.x);
+    expect(positions.memberships!.x).toBeGreaterThan(left);
+    expect(positions.memberships!.x).toBeLessThan(right);
+  });
+
+  it('packs an anchor and its children into a block shorter than one stack', () => {
+    const account = addColumns(table('account'), [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }]);
+    const profile = addColumns(table('profile'), [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }]);
+    const link = addColumns(
+      table('link', [
+        { column: 'account_id', referencesTable: 'account' },
+        { column: 'profile_id', referencesTable: 'profile' },
+      ]),
+      [{ name: 'memo' }, { name: 'extra' }],
+    );
+    const model = {
+      source: 'test',
+      tables: [
+        account,
+        profile,
+        table('child_a', [{ column: 'account_id', referencesTable: 'account' }]),
+        table('child_b', [{ column: 'account_id', referencesTable: 'account' }]),
+        link,
+      ],
+    } as SqlStructuralModel;
+    const positions = layoutSqlModel(model);
+    expect(positions.child_a!.x).toBe(positions.child_b!.x);
+    expect(positions.child_a!.x).toBeGreaterThan(positions.account!.x);
+    expect(positions.child_a!.y).toBe(positions.account!.y);
+    expect(positions.child_b!.y).toBeGreaterThan(positions.child_a!.y);
+    expect(blockSpan(model, positions, ['account', 'child_a', 'child_b'])).toBeLessThan(stackedHeight(model));
+    expect(positions.account!.y).toBe(positions.profile!.y);
+    expect(positions.profile!.x).toBeGreaterThan(positions.account!.x);
+  });
+
+  it('wraps parentless event cards four per row under the anchors', () => {
+    const eventNames = ['event_a', 'event_b', 'event_c', 'event_d', 'event_e'];
+    const events = eventNames.map((name) => addColumns(table(name), [{ name: 'occurred_at', sqlType: 'TIMESTAMP' }]));
+    const hub = addColumns(table('hub'), [{ name: 'a' }, { name: 'b' }, { name: 'c' }, { name: 'd' }]);
+    const bridge = addColumns(
+      table('bridge', [
+        { column: 'hub_id', referencesTable: 'hub' },
+        ...events.map((item) => ({ column: `${item.name}_id`, referencesTable: item.name })),
+      ]),
+      [{ name: 'memo' }, { name: 'extra' }],
+    );
+    const model = { source: 'test', tables: [hub, bridge, ...events] } as SqlStructuralModel;
+    const positions = layoutSqlModel(model);
+    expect(positions.hub!.y).toBe(positions.bridge!.y);
+    expect(positions.event_a!.y).toBeGreaterThan(positions.hub!.y);
+    expect(positions.event_a!.y).toBe(positions.event_d!.y);
+    expect(positions.event_b!.x).toBeGreaterThan(positions.event_a!.x);
+    expect(positions.event_e!.x).toBe(positions.event_a!.x);
+    expect(positions.event_e!.y - positions.event_a!.y).toBeGreaterThanOrEqual(estimateTableNodeSize(events[0]!).height);
+  });
+
+  it('classifies collections from reference edges when no SQL model is passed', () => {
+    const properties = (fields: string[]): Record<string, unknown> => {
+      const entries: Record<string, unknown> = {};
+      for (const field of fields) entries[field] = { bsonType: 'string' };
+      return entries;
+    };
+    const collection = (name: string, merged: string[], fields: string[]): CollectionPlan => ({
+      name,
+      sourceTable: name,
+      mergedTables: merged,
+      idDerivation: { sourceColumns: ['id'], strategy: 'direct' },
+      patterns: [],
+      jsonSchema: { bsonType: 'object', properties: properties(fields) },
+      indexes: [],
+      embeddedArrays: [],
+      extendedReferences: [],
+      computedFields: [],
+    });
+    const plan: MigrationPlan = {
+      source: 'test',
+      profileId: 'dev',
+      generatedAt: '2026-01-01T00:00:00.000Z',
+      collections: [
+        collection('status', ['status', 'alpha', 'beta'], ['id', 'code']),
+        collection('category', ['category', 'gamma', 'delta'], ['id', 'code']),
+        collection('alpha', ['alpha'], ['id']),
+        collection('beta', ['beta'], ['id']),
+        collection('gamma', ['gamma'], ['id']),
+        collection('delta', ['delta'], ['id']),
       ],
     };
+    const positions = layoutMigrationPlan(plan, MONGO_GRAPH_LAYOUT_OPTIONS);
+    expect(positions.status!.y).toBe(positions.category!.y);
+    expect(positions.status!.x).not.toBe(positions.category!.x);
+    expect(positions.alpha!.x).toBe(positions.beta!.x);
+    expect(positions.alpha!.y).toBe(positions.status!.y);
+    expect(positions.alpha!.x).not.toBe(positions.status!.x);
+  });
 
-    const positions = layoutSqlModel(model);
-    expect(positions.order_lines.x).toBeLessThan(positions.orders.x);
-    expect(positions.orders.x).toBeLessThan(positions.refdata_status.x);
-    expect(positions.orders.x).toBeLessThan(positions.customers.x);
+  it('gives a collection the role of its source table', () => {
+    const model = lookupModel();
+    const positions = layoutMigrationPlan(planFor(model), MONGO_GRAPH_LAYOUT_OPTIONS, model);
+    const cardHeight = estimateCollectionNodeSize(1, 1).height;
+    expect(positions.status!.y).toBe(positions.category!.y);
+    expect(positions.status!.x).not.toBe(positions.category!.x);
+    expect(positions.alpha!.y - positions.status!.y).toBeGreaterThanOrEqual(cardHeight);
   });
 
   it('packs disconnected components apart', () => {
@@ -191,8 +292,8 @@ describe('graphLayout', () => {
       undefined,
       { nodeWidth: 200, nodeHeight: 120, gapX: 100, gapY: 40, padding: 20, componentGapX: 300 },
     );
-    expect(positions.b.x).toBeGreaterThan(positions.a.x);
-    expect(positions.c.x - positions.b.x).toBeGreaterThan(250);
+    expect(positions.b!.x).toBeGreaterThan(positions.a!.x);
+    expect(positions.c!.x - positions.b!.x).toBeGreaterThan(250);
   });
 
   it('uses forty pixel gaps for mongo default layout options', () => {
@@ -202,6 +303,6 @@ describe('graphLayout', () => {
       undefined,
       MONGO_GRAPH_LAYOUT_OPTIONS,
     );
-    expect(positions.orders.x - positions.users.x).toBe(300);
+    expect(positions.orders!.x - positions.users!.x).toBe(300);
   });
 });
