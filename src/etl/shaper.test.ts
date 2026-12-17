@@ -106,6 +106,7 @@ describe('buildShapedQuery (document collections)', () => {
     expect(shaped.columns).toContain('recentReviews[]');
     expect(shaped.sql).toMatch(/LIMIT \d+/);
     expect(shaped.sql).toContain('json_group_array');
+    expect(shaped.sql).toContain(`'id', sub."id"`);
   });
 
   it('initializes Computed counters from a correlated COUNT', () => {
@@ -122,6 +123,55 @@ describe('buildShapedQuery (document collections)', () => {
   it('derives _id from hidden primary-key aliases not exposed as CSV columns', () => {
     expect(shaped.idFields).toEqual(['__idPart0']);
     expect(shaped.columns).not.toContain('__idPart0');
+  });
+});
+
+describe('buildShapedQuery (full embed drops the child surrogate id)', () => {
+  const orders: TableModel = {
+    name: 'orders',
+    columns: [
+      { name: 'id', sqlType: 'INTEGER', bsonType: 'long', nullable: false, isPrimaryKey: true },
+      { name: 'status', sqlType: 'VARCHAR(20)', bsonType: 'string', nullable: false, isPrimaryKey: false },
+    ],
+    primaryKey: ['id'],
+    foreignKeys: [],
+    rowCount: 100,
+  };
+  const orderItems: TableModel = {
+    name: 'order_items',
+    columns: [
+      { name: 'order_item_id', sqlType: 'INTEGER', bsonType: 'long', nullable: false, isPrimaryKey: true },
+      { name: 'order_id', sqlType: 'INTEGER', bsonType: 'long', nullable: false, isPrimaryKey: false },
+      { name: 'sku', sqlType: 'VARCHAR(40)', bsonType: 'string', nullable: false, isPrimaryKey: false },
+    ],
+    primaryKey: ['order_item_id'],
+    foreignKeys: [{ column: 'order_id', referencesTable: 'orders', referencesColumn: 'id' }],
+    rowCount: 400,
+  };
+  const model: SqlStructuralModel = {
+    source: 'synthetic.db',
+    tables: [orders, orderItems],
+    relationships: [
+      {
+        parentTable: 'orders',
+        childTable: 'order_items',
+        fkColumn: 'order_id',
+        avgChildrenPerParent: 4,
+        maxChildrenPerParent: 20,
+        isBounded: true,
+      },
+    ],
+  };
+  const plan = buildMigrationPlan(model, WORKLOAD_PROFILES.catalog);
+  const collection = plan.collections.find((candidate) => candidate.sourceTable === 'orders');
+  if (!collection) throw new Error('orders collection missing from plan');
+  const shaped = buildShapedQuery(collection, model);
+
+  it('omits order_item_id from the embedded json_object', () => {
+    expect(shaped.columns).toContain('orderItems[]');
+    expect(shaped.sql).toContain(`'sku', c."sku"`);
+    expect(shaped.sql).not.toContain('orderItemId');
+    expect(shaped.sql).not.toContain('order_item_id');
   });
 });
 

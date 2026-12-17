@@ -75,6 +75,14 @@ describe('buildMigrationPlan', () => {
     expect(locations?.embeddedArrays).toContainEqual(
       expect.objectContaining({ sourceTable: 'company_assets', joinColumn: 'location_id' }),
     );
+    const assetItems = (
+      locations?.jsonSchema as {
+        properties?: Record<string, { items?: { properties?: Record<string, unknown> } }>;
+      }
+    ).properties?.companyAssets?.items?.properties;
+    expect(assetItems).toBeDefined();
+    expect(assetItems).not.toHaveProperty('assetId');
+    expect(assetItems).toHaveProperty('assetName');
     expect(locations?.patterns.some((decision) => decision.pattern === 'embed')).toBe(true);
     expect(plan.collections.some((collection) => collection.sourceTable === 'company_assets')).toBe(false);
   });
@@ -820,6 +828,12 @@ describe('buildMigrationPlan', () => {
     const subsetArray = products?.embeddedArrays.find((array) => array.field === 'recentReviews');
     expect(subsetArray?.subsetLimit).toBe(10);
     expect(subsetArray?.overflowCollection).toBe('reviews');
+    const reviewItems = (
+      products?.jsonSchema as {
+        properties?: Record<string, { items?: { properties?: Record<string, unknown> } }>;
+      }
+    ).properties?.recentReviews?.items?.properties;
+    expect(reviewItems).toHaveProperty('id');
     expect(products?.patterns.some((decision) => decision.pattern === 'subset')).toBe(true);
     expect(products?.patterns.some((decision) => decision.pattern === 'outlier')).toBe(true);
 
@@ -1471,7 +1485,10 @@ describe('buildMigrationPlan', () => {
     expect(devices?.children?.find((child) => child.name === 'sensorReadings')?.type.startsWith('array<')).toBe(true);
     expect(devices?.children?.find((child) => child.name === 'sensors')?.type.startsWith('array<')).toBe(true);
     expect(devices?.children?.find((child) => child.name === 'deviceAlerts')?.children?.map((child) => child.name)).toEqual(
-      expect.arrayContaining(['id', 'severity', 'message', 'raisedAt', 'acknowledgedAt']),
+      expect.arrayContaining(['severity', 'message', 'raisedAt', 'acknowledgedAt']),
+    );
+    expect(devices?.children?.find((child) => child.name === 'deviceAlerts')?.children?.map((child) => child.name)).not.toContain(
+      'id',
     );
   });
 });

@@ -1,3 +1,9 @@
+## hvyMETL 11.1.19
+
+**Full embeds drop the child id** — A table that is fully absorbed into a parent collection no longer keeps its surrogate `id` or `{table}_id` inside the embedded document. Subset embeds still keep that id so they match the overflow collection. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
+
+---
+
 ## hvyMETL 11.1.18
 
 **Landing After image** — customer addresses embed into customers (country stays nested on each address), so the After landing image is 3 collections. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.

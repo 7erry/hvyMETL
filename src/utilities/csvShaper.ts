@@ -9,7 +9,7 @@
 
 import { writeFileSync } from 'node:fs';
 import type { CollectionPlan, EmbeddedArrayPlan, SqlStructuralModel, TableModel } from '../types.js';
-import { findDateColumn, isEavTable, isJunctionTable, reverseJoinFkColumns } from '../design/patternSelector.js';
+import { findDateColumn, isEavTable, isJunctionTable, reverseJoinFkColumns, surrogatePrimaryKeyColumns } from '../design/patternSelector.js';
 import { toCamelCase } from './naming.js';
 import { mongoFieldNameForColumn } from './mongoFieldNaming.js';
 import { loadTableCsvRows } from './csvModelEnrichment.js';
@@ -105,15 +105,18 @@ function buildEmbeddedObject(
   rowIndexCache: ChildRowIndexCache,
   depth: number,
   parentRowsByPk: Map<string, Map<string, Record<string, string>>>,
+  omitSurrogateId: boolean,
 ): Record<string, unknown> {
   const nestedPlans = embedPlansByTable.get(child.name) ?? [];
   const reverseJoinColumns = new Set(
     nestedPlans.filter((plan) => plan.reverseJoin).map((plan) => plan.joinColumn),
   );
+  const surrogateIds = omitSurrogateId ? surrogatePrimaryKeyColumns(child) : new Set<string>();
   const object: Record<string, unknown> = {};
   for (const column of child.columns) {
     if (column.name === joinColumn) continue;
     if (reverseJoinColumns.has(column.name)) continue;
+    if (surrogateIds.has(column.name)) continue;
     object[mongoFieldNameForColumn(column)] = row[column.name] ?? '';
   }
 
@@ -215,6 +218,7 @@ function buildEmbeddedArrayItems(
       rowIndexCache,
       depth,
       parentRowsByPk,
+      arrayPlan.subsetLimit == null,
     ),
   );
 }

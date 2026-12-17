@@ -542,12 +542,31 @@ function buildTableColumnProperties(table: TableModel): Record<string, unknown> 
   return properties;
 }
 
+/**
+ * Surrogate primary-key columns (`id`, `address_id`) that only identified the SQL row.
+ * Foreign-key columns that happen to end in `_id` are not surrogates.
+ */
+export function surrogatePrimaryKeyColumns(table: TableModel): Set<string> {
+  const foreignKeys = new Set(table.foreignKeys.map((fk) => fk.column));
+  const names = new Set<string>();
+  for (const column of table.primaryKey) {
+    if (foreignKeys.has(column)) continue;
+    const lower = column.toLowerCase();
+    if (lower === 'id' || lower.endsWith('_id')) names.add(column);
+  }
+  return names;
+}
+
 /** $jsonSchema properties for one element embedded from a child SQL table (FK column omitted). */
 function buildEmbeddedChildItemProperties(
   childTable: TableModel,
   joinColumn: string,
+  omitSurrogateId: boolean,
 ): Record<string, unknown> {
   const excludeColumns = new Set([joinColumn]);
+  if (omitSurrogateId) {
+    for (const column of surrogatePrimaryKeyColumns(childTable)) excludeColumns.add(column);
+  }
   const properties: Record<string, unknown> = {};
   for (const column of childTable.columns) {
     if (excludeColumns.has(column.name)) continue;
@@ -567,8 +586,9 @@ type EmbedSchemaContext = {
 function embeddedArrayItemsSchema(
   childTable: TableModel,
   joinColumn: string,
+  omitSurrogateId: boolean,
 ): { bsonType: 'object'; properties: Record<string, unknown>; required?: string[] } {
-  const flat = buildEmbeddedChildItemProperties(childTable, joinColumn);
+  const flat = buildEmbeddedChildItemProperties(childTable, joinColumn, omitSurrogateId);
   if (!isAddressLikeTable(childTable.name)) {
     return { bsonType: 'object', properties: flat };
   }
@@ -596,7 +616,8 @@ function embeddedArrayItemsSchema(
       description: 'Normalized address lines (city, postalCode, streetAddress, countryId).',
     },
   };
-  if (pkColumn) {
+  // Subset items keep addressId so they still match the overflow collection.
+  if (pkColumn && !omitSurrogateId) {
     itemProperties[pkField] = mongoJsonSchemaForColumn(pkColumn, childTable.name);
   }
 
@@ -736,8 +757,9 @@ function planChildRelationships(
   function embedItems(
     childTable: TableModel,
     joinColumn: string,
+    omitSurrogateId = true,
   ): { bsonType: 'object'; properties: Record<string, unknown>; required?: string[] } {
-    const schema = embeddedArrayItemsSchema(childTable, joinColumn);
+    const schema = embeddedArrayItemsSchema(childTable, joinColumn, omitSurrogateId);
     const nested = nestedEmbedProperties(childTable, embedSchemaContext);
     if (Object.keys(nested).length === 0) return schema;
     return { ...schema, properties: { ...schema.properties, ...nested } };
@@ -1152,7 +1174,7 @@ function planChildRelationships(
       properties[field] = {
         bsonType: 'array',
         maxItems: subsetLimit,
-        items: embedItems(childTable, relationship.fkColumn),
+        items: embedItems(childTable, relationship.fkColumn, false),
         description: `Subset pattern: the ${subsetLimit} newest ${childTable.name}; older rows live in ${mongoCollectionNameFromTable(childTable.name)}.`,
       };
       patterns.push({

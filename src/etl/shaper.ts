@@ -16,7 +16,7 @@
 import type { CollectionPlan, SqlStructuralModel, TableModel } from '../types.js';
 import { toCamelCase, singularize } from '../utilities/naming.js';
 import { mongoFieldNameForColumn } from '../utilities/mongoFieldNaming.js';
-import { findDateColumn, isEavTable, isJunctionTable, reverseJoinFkColumns } from '../design/patternSelector.js';
+import { findDateColumn, isEavTable, isJunctionTable, reverseJoinFkColumns, surrogatePrimaryKeyColumns } from '../design/patternSelector.js';
 
 /** Everything a worker needs to extract one collection's rows. */
 export type ShapedQuery = {
@@ -56,9 +56,13 @@ function buildJsonObjectExpression(
   child: TableModel,
   alias: string,
   excludeColumn: string,
-  options?: { omitPrimaryKey?: boolean },
+  options?: { omitPrimaryKey?: boolean; omitSurrogateId?: boolean },
 ): string {
-  const excludePrimaryKey = options?.omitPrimaryKey ? new Set(child.primaryKey) : new Set<string>();
+  const excludePrimaryKey = options?.omitPrimaryKey
+    ? new Set(child.primaryKey)
+    : options?.omitSurrogateId
+      ? surrogatePrimaryKeyColumns(child)
+      : new Set<string>();
   const pairs = child.columns
     .filter((column) => column.name !== excludeColumn && !excludePrimaryKey.has(column.name))
     .map((column) => `'${mongoFieldNameForColumn(column)}', ${alias}.${quote(column.name)}`);
@@ -205,7 +209,7 @@ function buildDocumentQuery(collection: CollectionPlan, model: SqlStructuralMode
       const orderColumn = childDate ? childDate.name : childPk;
       expression = `(SELECT json_group_array(${buildJsonObjectExpression(child, 'sub', arrayPlan.joinColumn)}) FROM (SELECT * FROM ${quote(child.name)} c WHERE c.${quote(arrayPlan.joinColumn)} = base.${quote(basePk)} ORDER BY c.${quote(orderColumn)} DESC LIMIT ${arrayPlan.subsetLimit}) sub)`;
     } else {
-      expression = `(SELECT json_group_array(${buildJsonObjectExpression(child, 'c', arrayPlan.joinColumn)}) FROM ${quote(child.name)} c WHERE c.${quote(arrayPlan.joinColumn)} = base.${quote(basePk)})`;
+      expression = `(SELECT json_group_array(${buildJsonObjectExpression(child, 'c', arrayPlan.joinColumn, { omitSurrogateId: true })}) FROM ${quote(child.name)} c WHERE c.${quote(arrayPlan.joinColumn)} = base.${quote(basePk)})`;
     }
 
     selectParts.push(`${expression} AS ${quote(header)}`);

@@ -86,6 +86,8 @@ describe('csvShaper', () => {
       expect(embedIndex).toBeGreaterThan(-1);
       expect(JSON.parse(rows[1][embedIndex])).toHaveLength(1);
       expect(JSON.parse(rows[2][embedIndex])).toHaveLength(1);
+      expect(JSON.parse(rows[1][embedIndex])[0]).not.toHaveProperty('assetId');
+      expect(JSON.parse(rows[1][embedIndex])[0].assetName).toBe('Laptop');
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }
@@ -196,7 +198,6 @@ describe('csvShaper', () => {
         {},
         {
           'manufacturers::models::manufacturer_id': true,
-          'models::cars::model_id': true,
           'paints::cars::paint_id': true,
         },
         { 'paints::cars::paint_id': true },
