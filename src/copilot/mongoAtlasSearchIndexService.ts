@@ -3,6 +3,7 @@
  */
 
 import { MongoClient } from 'mongodb';
+import { assertGenuineMongoDestination } from '../utilities/mongoConnectivity.js';
 import type { Request } from 'express';
 import { isAuthConfigured } from '../server/auth.js';
 import { isHostedStudioRequest } from '../server/hosted.js';
@@ -76,6 +77,7 @@ export async function createMongoAtlasSearchIndex(
   const client = new MongoClient(mongoUri);
   try {
     await client.connect();
+    await assertGenuineMongoDestination(client, mongoUri);
     const logicalDatabase = await resolveLogicalDatabaseForSearchIndex(
       client,
       scope,

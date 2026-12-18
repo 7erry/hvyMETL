@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as auth from '../server/auth.js';
 import * as hosted from '../server/hosted.js';
+import * as mongoConnectivity from '../utilities/mongoConnectivity.js';
 import {
   MONGO_INSPECT_URI_MISSING_MESSAGE,
   ensureMongoInspectMcpConnection,
@@ -34,6 +35,7 @@ describe('mongoInspectConnection', () => {
   });
 
   it('connects with tenant uri and returns ephemeral connectionId', async () => {
+    vi.spyOn(mongoConnectivity, 'verifyMongoUri').mockResolvedValue({ ok: true });
     const callTool = vi.fn(async (name: string) => {
       if (name === 'connect') return { connectionId: 'hvymetl-a1b2' };
       return {};
@@ -48,6 +50,23 @@ describe('mongoInspectConnection', () => {
       connectionString: 'mongodb+srv://user:pass@cluster.example.net/',
       connectionName: 'hvymetl',
     });
+  });
+
+  it('refuses a non-genuine destination before MCP connect', async () => {
+    vi.spyOn(mongoConnectivity, 'verifyMongoUri').mockResolvedValue({
+      ok: false,
+      code: 'NON_GENUINE',
+      message: 'Destination must be a genuine MongoDB server.',
+      hint: 'This server appears to be cosmosdb, which is not MongoDB.',
+    });
+    const callTool = vi.fn();
+    await expect(
+      ensureMongoInspectMcpConnection(callTool, 'mongodb+srv://user@acct.mongocluster.cosmos.azure.com/', {
+        hosted: true,
+        authEnabled: true,
+      }),
+    ).rejects.toThrow(/genuine MongoDB/);
+    expect(callTool).not.toHaveBeenCalled();
   });
 
   it('requires tenant uri on hosted auth when unset', async () => {

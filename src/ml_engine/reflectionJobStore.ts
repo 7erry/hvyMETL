@@ -9,6 +9,7 @@ import {
 } from './reflectionJobTypes.js';
 import { createModelSingleton } from './modelSingleton.js';
 import { resolveMemoryDbName } from './migrationStore.js';
+import { assertGenuineMongoDestination } from '../utilities/mongoConnectivity.js';
 
 export type ReflectionJobStore = {
   createJob(input: {
@@ -111,6 +112,12 @@ const mongoJobSingleton = createModelSingleton(async (): Promise<MongoJobContext
   if (!uri) throw new Error('MONGODB_URI is not set');
   const client = new MongoClient(uri);
   await client.connect();
+  try {
+    await assertGenuineMongoDestination(client, uri);
+  } catch (error) {
+    await client.close().catch(() => undefined);
+    throw error;
+  }
   const db = client.db(resolveMemoryDbName(process.env));
   const jobs = db.collection<ReflectionJobDocument>(REFLECTION_JOBS_COLLECTION);
   await jobs.createIndex({ tenantId: 1, jobId: 1 }, { unique: true });
