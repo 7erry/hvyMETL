@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as auth from '../server/auth.js';
+import * as mongoConnectivity from '../utilities/mongoConnectivity.js';
 import * as mongoMcpClient from './mongoMcpClient.js';
 import { invokeMongoInspectTool } from './mongoInspectService.js';
 
@@ -388,6 +389,7 @@ describe('mongoInspectService', () => {
 
   it('dials MCP connect with MONGODB_URI instead of relying on preconfigured', async () => {
     process.env.MONGODB_URI = 'mongodb+srv://user:pass@cluster.example.net/';
+    vi.spyOn(mongoConnectivity, 'verifyMongoUri').mockResolvedValue({ ok: true });
     vi.spyOn(mongoMcpClient, 'isMongoMcpEnabled').mockReturnValue(true);
     const callTool = mockInspectMcp(async (name, args) => {
       if (name === 'connect') {

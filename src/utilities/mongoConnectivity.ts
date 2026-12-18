@@ -2,7 +2,7 @@
  * Pre-flight MongoDB checks for pipeline and csvToAtlas import.
  */
 
-import { MongoClient } from 'mongodb';
+import { MongoClient, type Document } from 'mongodb';
 
 export type MongoConnectivityFailure = {
   ok: false;
@@ -31,6 +31,100 @@ export function isMongoConnectivityError(error: unknown): boolean {
 /** Mask credentials in a MongoDB URI for logs. */
 export function maskMongoUri(uri: string): string {
   return uri.replace(/\/\/[^@]+@/, '//***@').split('?')[0];
+}
+
+const ATLAS_HOST = /\.mongodb(-dev|-qa|-stage)?\.net$/i;
+const COSMOS_HOST = /\.cosmos\.azure\.com$/i;
+const DOCUMENT_DB_HOST = /docdb(-elastic)?\.amazonaws\.com$/i;
+const FIRESTORE_HOST = /\.firestore\.goog$/i;
+
+type MongoAdminCommand = (command: Document) => Promise<Document>;
+
+/** Hostnames from a mongodb:// or mongodb+srv:// URI, credentials stripped. */
+export function mongoUriHostnames(uri: string): string[] {
+  const trimmed = uri.trim();
+  const scheme = trimmed.match(/^mongodb(?:\+srv)?:\/\//i);
+  if (!scheme) return [];
+  const rest = trimmed.slice(scheme[0].length);
+  const at = rest.lastIndexOf('@');
+  const hostAndPath = at >= 0 ? rest.slice(at + 1) : rest;
+  const hostPart = hostAndPath.split(/[/?]/)[0] ?? '';
+  return hostPart
+    .split(',')
+    .map((entry) => {
+      const host = entry.trim();
+      if (host.startsWith('[')) {
+        const end = host.indexOf(']');
+        return (end >= 0 ? host.slice(1, end) : host).toLowerCase();
+      }
+      return host.replace(/:\d+$/, '').toLowerCase();
+    })
+    .filter(Boolean);
+}
+
+function hostnameServerName(uri: string): string | null {
+  const hosts = mongoUriHostnames(uri);
+  if (hosts.some((host) => ATLAS_HOST.test(host))) return 'mongodb';
+  if (hosts.some((host) => COSMOS_HOST.test(host))) return 'cosmosdb';
+  if (hosts.some((host) => DOCUMENT_DB_HOST.test(host))) return 'documentdb';
+  if (hosts.some((host) => FIRESTORE_HOST.test(host))) return 'firestore';
+  return null;
+}
+
+/**
+ * Name the destination server the way mongosh does.
+ * `mongodb` is genuine. Command failures stay genuine so a locked-down Atlas user is not blocked.
+ */
+export async function identifyMongoServerName(uri: string, adminCommand: MongoAdminCommand): Promise<string> {
+  const fromHost = hostnameServerName(uri);
+  if (fromHost) return fromHost;
+
+  const candidates: string[] = [];
+  try {
+    const buildInfo = await adminCommand({ buildInfo: 1 });
+    if (buildInfo && typeof buildInfo === 'object' && ('ferretdb' in buildInfo || '_t' in buildInfo)) {
+      candidates.push('ferretdb');
+    }
+  } catch {
+    // Command failure is not a fake-server signature.
+  }
+
+  try {
+    await adminCommand({ getParameter: 'foo' });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/documentdb_api/.test(message)) candidates.push('pg_documentdb');
+  }
+
+  if (candidates.length === 0) return 'mongodb';
+  if (candidates.length === 1) return candidates[0] ?? 'mongodb';
+  return 'unknown';
+}
+
+function nonGenuineDestinationFailure(serverName: string, uri: string): MongoConnectivityFailure {
+  return {
+    ok: false,
+    code: 'NON_GENUINE',
+    message: 'Destination must be a genuine MongoDB server.',
+    hint:
+      `This server appears to be ${serverName}, which is not MongoDB. Use a MongoDB Atlas or self-managed MongoDB URI for the destination.\n` +
+      `  URI: ${maskMongoUri(uri)}`,
+  };
+}
+
+async function destinationServerFailure(
+  client: MongoClient,
+  uri: string,
+): Promise<MongoConnectivityFailure | null> {
+  const serverName = await identifyMongoServerName(uri, (command) => client.db('admin').command(command));
+  if (serverName === 'mongodb') return null;
+  return nonGenuineDestinationFailure(serverName, uri);
+}
+
+/** Refuse a destination connection that is not genuine MongoDB. Source imports do not call this. */
+export async function assertGenuineMongoDestination(client: MongoClient, uri: string): Promise<void> {
+  const failure = await destinationServerFailure(client, uri);
+  if (failure) throw new Error(formatMongoConnectivityFailure(failure));
 }
 
 function classifyMongoError(error: unknown, uri: string): MongoConnectivityFailure {
@@ -102,6 +196,11 @@ export async function verifyMongoUri(
     };
   }
 
+  const hostServer = hostnameServerName(trimmed);
+  if (hostServer && hostServer !== 'mongodb') {
+    return nonGenuineDestinationFailure(hostServer, trimmed);
+  }
+
   const timeoutMs = options.timeoutMs ?? 10_000;
   const client = new MongoClient(trimmed, {
     serverSelectionTimeoutMS: timeoutMs,
@@ -111,6 +210,8 @@ export async function verifyMongoUri(
   try {
     await client.connect();
     await client.db('admin').command({ ping: 1 });
+    const genuineFailure = await destinationServerFailure(client, trimmed);
+    if (genuineFailure) return genuineFailure;
     return { ok: true };
   } catch (error) {
     return classifyMongoError(error, trimmed);
@@ -196,6 +297,7 @@ export async function resolveMongoDatabaseNameCasing(
 
   try {
     await client.connect();
+    await assertGenuineMongoDestination(client, trimmedUri);
     const databases = await client.db('admin').admin().listDatabases({ nameOnly: true });
     const existing = databases.databases.find((database) => database.name.toLowerCase() === requested.toLowerCase());
     return existing?.name ?? requested;

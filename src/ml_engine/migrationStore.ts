@@ -14,6 +14,7 @@ import {
 } from './feedbackTypes.js';
 import type { PipelineExecutionDocument } from '../server/pipelineExecutionTypes.js';
 import { PIPELINE_EXECUTIONS_COLLECTION } from '../server/pipelineExecutionTypes.js';
+import { assertGenuineMongoDestination } from '../utilities/mongoConnectivity.js';
 
 /** Abstraction so feedbackCollector and memoryEngine stay testable without Atlas. */
 export type MigrationStore = {
@@ -148,6 +149,12 @@ async function openMongoContext(uri: string, dbName: string): Promise<MongoStore
     connectTimeoutMS: 4_000,
   });
   await client.connect();
+  try {
+    await assertGenuineMongoDestination(client, uri);
+  } catch (error) {
+    await client.close().catch(() => undefined);
+    throw error;
+  }
   const db = client.db(dbName);
   const logs = db.collection<MigrationLogDocument>(MIGRATION_LOGS_COLLECTION);
   const lessons = db.collection<LessonLearnedDocument>(LESSONS_LEARNED_COLLECTION);
