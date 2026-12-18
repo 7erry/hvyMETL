@@ -4,7 +4,7 @@ import { fetchBuiltinExamples, type BuiltinExampleSummary } from '../api';
 import { useT } from '../i18n/LocaleContext';
 import { sidebarWidthForSchemaImportTextarea } from '../schemaImportSidebarSync';
 import { detectDialect, DIALECT_DETECT_MIN_CONFIDENCE } from '../schema/detectDialect';
-import { isSupportedDialect } from '../../../src/dialects.ts';
+import { isMongoDocumentDialect, isSupportedDialect } from '../../../src/dialects.ts';
 import { validateMongoJsonPaste } from '../../../src/utilities/mongoJsonValidate.ts';
 import type { Dialect } from '../types';
 import { ExampleGallery } from './ExampleGallery';
@@ -220,7 +220,7 @@ export function SchemaImportPanel({
   }, [onRequestSidebarWidth]);
 
 
-  const mongoJsonError = dialect === 'mongodb-json' ? validateMongoJsonPaste(ddl) : null;
+  const mongoJsonError = isMongoDocumentDialect(dialect) ? validateMongoJsonPaste(ddl) : null;
 
   const content = (
     <>

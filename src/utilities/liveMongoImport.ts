@@ -1,6 +1,7 @@
 import { MongoClient } from 'mongodb';
-import { modelFromMongoCollections } from './mongoJsonParser.js';
 import type { SqlStructuralModel } from '../types.js';
+import { prepareLiveMongoUri } from './documentDb.js';
+import { modelFromMongoCollections } from './mongoJsonParser.js';
 
 /** Documents read per collection. shortcut: a sample is not the whole collection, upgrade when the pipeline reads live. */
 export const LIVE_MONGO_SAMPLE_LIMIT = 50;
@@ -41,7 +42,7 @@ export async function sampleLiveMongoCollections(
   database: string,
   sampleLimit = LIVE_MONGO_SAMPLE_LIMIT,
 ): Promise<{ name: string; documents: Record<string, unknown>[] }[]> {
-  const client = new MongoClient(assertLiveMongoUri(uri), { serverSelectionTimeoutMS: 5_000 });
+  const client = new MongoClient(prepareLiveMongoUri(assertLiveMongoUri(uri)), { serverSelectionTimeoutMS: 5_000 });
   try {
     await client.connect();
     const db = client.db(database);

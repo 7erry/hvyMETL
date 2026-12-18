@@ -473,7 +473,8 @@ fn sqlite_primary_key(conn: &SqliteConnection, table: &str) -> Result<Vec<String
 }
 
 fn extract_mongo(uri: &str, database: &str, table: &ExtractTable, chunk_rows: usize) -> Result<ExtractChunk, String> {
-    let client = MongoClient::with_uri_str(uri).map_err(public_error)?;
+    let uri = crate::engine::prepare_mongo_uri(uri)?;
+    let client = MongoClient::with_uri_str(&uri).map_err(public_error)?;
     let collection = client.database(database).collection::<Document>(&table.name);
     let filter = match &table.checkpoint {
         Some(checkpoint) if !checkpoint.is_empty() && checkpoint != "0" => {

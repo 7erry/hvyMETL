@@ -13,6 +13,7 @@ import { liveConnectionDisplayHost, liveImportEngineFromUri } from '../liveConne
 
 const ENGINE_LABEL_KEYS: Record<LiveImportEngine, MessageKey> = {
   mongodb: 'live.engine.mongodb',
+  documentdb: 'live.engine.documentdb',
   postgresql: 'live.engine.postgresql',
   mysql: 'live.engine.mysql',
   mssql: 'live.engine.mssql',
@@ -20,7 +21,7 @@ const ENGINE_LABEL_KEYS: Record<LiveImportEngine, MessageKey> = {
   oracle: 'live.engine.oracle',
 };
 
-const ENGINES: LiveImportEngine[] = ['postgresql', 'mysql', 'mssql', 'oracle', 'mongodb', 'sqlite'];
+const ENGINES: LiveImportEngine[] = ['postgresql', 'mysql', 'mssql', 'oracle', 'mongodb', 'documentdb', 'sqlite'];
 
 type ConnFormState = {
   id?: string;
@@ -55,6 +56,7 @@ function engineFromSelect(value: string): LiveImportEngine {
     case 'mssql':
     case 'sqlite':
     case 'mongodb':
+    case 'documentdb':
     case 'oracle':
       return value;
     default:

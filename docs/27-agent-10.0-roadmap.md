@@ -35,6 +35,7 @@ sequenceDiagram
 | Engine | URI / path | Driver | Notes |
 | --- | --- | --- | --- |
 | MongoDB | `mongodb://`, `mongodb+srv://` | `mongodb` | Schema from sample; extract resumes on `_id` |
+| Amazon DocumentDB | `mongodb://` | `mongodb` | Same wire protocol as MongoDB. Hosts `*.docdb.amazonaws.com` and `*.docdb-elastic.amazonaws.com`. Connect adds `tls=true`, `retryWrites=false`, and `replicaSet=rs0` when missing. `mongodb+srv://` is refused |
 | PostgreSQL | `postgresql://` | `tokio-postgres` | Also wire-compatible Cockroach / Yugabyte / Aurora PG / Redshift |
 | MySQL | `mysql://` | `mysql_async` | Also MariaDB / Aurora MySQL / SingleStore when protocol works |
 | Microsoft SQL Server | `mssql://` / `sqlserver://` | `tiberius` | Encrypt/TLS defaults for Azure SQL |

@@ -36,7 +36,7 @@ import type { ProfileRequestFields } from '../customProfileShared';
 import type { SqlStructuralModel } from '../types';
 import { LivePipelineFields } from './LivePipelineFields';
 import { resolvePipelineLiveRunSource } from '../pipelineLiveSource';
-import { pipelineImportsWithMongoTools } from '../../../src/dialects.ts';
+import { isMongoDocumentDialect, pipelineImportsWithMongoTools } from '../../../src/dialects.ts';
 
 type PipelinePanelProps = {
   open: boolean;
@@ -464,7 +464,7 @@ export function PipelinePanel({
         }${uploadedCsvCount > 0 ? ' on server' : ''})`
       : form.csvSourcePath;
 
-  const jsonDocuments = dialect === 'mongodb-json';
+  const jsonDocuments = isMongoDocumentDialect(dialect);
   const mongoTools = pipelineImportsWithMongoTools(dialect);
   const hasMongoImport = Boolean(config?.hasMongoImport);
 
