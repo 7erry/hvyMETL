@@ -65,11 +65,11 @@ export const MONGO_GRAPH_LAYOUT_OPTIONS: GraphLayoutOptions = {
   maxRowWidth: 1600,
 };
 
-/** Default Before · SQL spacing — aggressive horizontal cluster (edges still clear). */
+/** Default Before · SQL spacing — same horizontal gap as the Mongo canvas so a row of cards stays readable. */
 export const SQL_GRAPH_LAYOUT_OPTIONS: GraphLayoutOptions = {
   nodeWidth: 280,
   nodeHeight: 200,
-  gapX: 16,
+  gapX: 40,
   gapY: DIAGRAM_TWO_DOT_GAP,
   padding: 20,
   componentGapX: 16,
@@ -111,13 +111,7 @@ type PackedNode = {
   endpoints: string[];
 };
 
-type LayoutBox = {
-  positions: Record<string, { x: number; y: number }>;
-  right: number;
-  bottom: number;
-};
-
-const EVENTS_PER_ROW = 4;
+const CARDS_PER_ROW = 4;
 
 function snap(value: number, grid: number): number {
   return Math.round(value / grid) * grid;
@@ -257,14 +251,6 @@ function packFacts(facts: Map<string, NodeFacts>): Map<string, PackedNode> {
   return packed;
 }
 
-/** One column until a third child so two siblings keep the same x. */
-function columnsOf(ids: string[]): string[][] {
-  if (ids.length === 0) return [];
-  if (ids.length <= 2) return [ids];
-  const splitAt = Math.ceil(ids.length / 2);
-  return [ids.slice(0, splitAt), ids.slice(splitAt)];
-}
-
 function shiftToOrigin(positions: Record<string, { x: number; y: number }>, ids: string[]): void {
   let minX = 0;
   let minY = 0;
@@ -282,21 +268,31 @@ function shiftToOrigin(positions: Record<string, { x: number; y: number }>, ids:
   }
 }
 
-function anchorRowRole(role: NodeRole): boolean {
-  switch (role) {
-    case 'anchor':
-    case 'plain':
-    case 'child':
-      return true;
-    case 'lookup':
-    case 'event':
-    case 'junction':
-      return false;
-    default: {
-      const exhaustive: never = role;
-      return exhaustive;
-    }
-  }
+function ownershipDepths(ids: string[], nodes: Map<string, PackedNode>): Map<string, number> {
+  const members = new Set(ids);
+  const depth = new Map<string, number>();
+  const visiting = new Set<string>();
+  const walk = (id: string): number => {
+    const known = depth.get(id);
+    if (known !== undefined) return known;
+    if (visiting.has(id)) return 0;
+    visiting.add(id);
+    const parent = nodes.get(id)?.parent;
+    const next = parent && members.has(parent) ? walk(parent) + 1 : 0;
+    visiting.delete(id);
+    depth.set(id, next);
+    return next;
+  };
+  for (const id of ids) walk(id);
+  return depth;
+}
+
+function byDepthThenName(depth: Map<string, number>): (left: string, right: string) => number {
+  return (left, right) => {
+    const delta = (depth.get(left) ?? 0) - (depth.get(right) ?? 0);
+    if (delta !== 0) return delta;
+    return byName(left, right);
+  };
 }
 
 function placeComponent(
@@ -306,83 +302,31 @@ function placeComponent(
   nodes: Map<string, PackedNode>,
 ): Record<string, { x: number; y: number }> {
   const positions: Record<string, { x: number; y: number }> = {};
-  const seen = new Set<string>();
-  const members = new Set(ids);
   const gap = verticalGap(options);
+  const depth = ownershipDepths(ids, nodes);
 
   function sizeOf(id: string): GraphLayoutNodeSize {
     return sizes.get(id) ?? { width: options.nodeWidth, height: options.nodeHeight };
   }
 
-  function dependents(parent: string): string[] {
-    const kids: string[] = [];
-    for (const id of members) {
-      const node = nodes.get(id);
-      if (!node || node.parent !== parent) continue;
-      if (node.role !== 'child' && node.role !== 'event') continue;
-      kids.push(id);
-    }
-    kids.sort(byName);
-    return kids;
-  }
-
-  function placeColumns(kids: string[], originX: number, originY: number): LayoutBox {
-    const columnPositions: Record<string, { x: number; y: number }> = {};
-    let cursorX = originX;
-    let right = originX;
-    let bottom = originY;
-    for (const column of columnsOf(kids)) {
-      let cursorY = originY;
-      let colRight = cursorX;
-      for (const kid of column) {
-        const box = placeTree(kid, cursorX, cursorY);
-        if (!box) continue;
-        Object.assign(columnPositions, box.positions);
-        cursorY = box.bottom + gap;
-        colRight = Math.max(colRight, box.right);
-        bottom = Math.max(bottom, box.bottom);
+  function placeRows(ordered: string[], originY: number): number {
+    if (ordered.length === 0) return originY;
+    let y = originY;
+    for (let index = 0; index < ordered.length; index += CARDS_PER_ROW) {
+      const slice = ordered.slice(index, index + CARDS_PER_ROW);
+      let cursorX = 0;
+      let rowBottom = y;
+      for (const id of slice) {
+        const size = sizeOf(id);
+        const x = snap(cursorX, options.grid);
+        const placedY = snapCeil(y, options.grid);
+        positions[id] = { x, y: placedY };
+        cursorX = x + size.width + options.gapX;
+        rowBottom = Math.max(rowBottom, placedY + size.height);
       }
-      right = Math.max(right, colRight);
-      cursorX = colRight + options.gapX;
+      y = rowBottom + gap;
     }
-    return { positions: columnPositions, right, bottom };
-  }
-
-  function placeTree(id: string, originX: number, originY: number): LayoutBox | undefined {
-    if (seen.has(id)) return undefined;
-    seen.add(id);
-    const size = sizeOf(id);
-    const x = snap(originX, options.grid);
-    const y = snapCeil(originY, options.grid);
-    const card: LayoutBox = {
-      positions: { [id]: { x, y } },
-      right: x + size.width,
-      bottom: y + size.height,
-    };
-    const kids = dependents(id);
-    if (kids.length === 0) return card;
-    const columns = placeColumns(kids, x + size.width + options.gapX, originY);
-    return {
-      positions: { ...card.positions, ...columns.positions },
-      right: Math.max(card.right, columns.right),
-      bottom: Math.max(card.bottom, columns.bottom),
-    };
-  }
-
-  function placeRow(rowIds: string[], originY: number): LayoutBox {
-    const rowPositions: Record<string, { x: number; y: number }> = {};
-    let cursorX = 0;
-    let right = 0;
-    let bottom = originY;
-    for (const id of rowIds) {
-      const box = placeTree(id, cursorX, originY);
-      if (!box) continue;
-      Object.assign(rowPositions, box.positions);
-      cursorX = box.right + options.gapX;
-      right = Math.max(right, box.right);
-      bottom = Math.max(bottom, box.bottom);
-    }
-    return { positions: rowPositions, right, bottom };
+    return y;
   }
 
   function contentBottom(): number {
@@ -396,7 +340,6 @@ function placeComponent(
   }
 
   function placeJunction(id: string): boolean {
-    if (positions[id]) return true;
     const endpoints = nodes.get(id)?.endpoints ?? [];
     const ready = endpoints.filter((target) => target !== id && positions[target] !== undefined);
     if (ready.length >= 2) {
@@ -413,7 +356,6 @@ function placeComponent(
         x: snap(midX - size.width / 2, options.grid),
         y: snap(midY - size.height / 2, options.grid),
       };
-      seen.add(id);
       return true;
     }
     if (endpoints.length < 2 && ready.length === 1) {
@@ -423,73 +365,27 @@ function placeComponent(
         x: snap(target.x + sizeOf(targetId).width + options.gapX, options.grid),
         y: target.y,
       };
-      seen.add(id);
       return true;
     }
     return false;
   }
 
-  function placeDependentsOf(parentId: string): void {
-    const pos = positions[parentId];
-    if (!pos) return;
-    const kids = dependents(parentId).filter((id) => !seen.has(id));
-    if (kids.length === 0) return;
-    const box = placeColumns(kids, pos.x + sizeOf(parentId).width + options.gapX, pos.y);
-    Object.assign(positions, box.positions);
-  }
+  const lookups = ids.filter((id) => nodes.get(id)?.role === 'lookup').sort(byName);
+  const flow = ids
+    .filter((id) => {
+      const role = nodes.get(id)?.role;
+      return role !== 'lookup' && role !== 'junction';
+    })
+    .sort(byDepthThenName(depth));
+  let y = placeRows(lookups, 0);
+  y = placeRows(flow, y);
 
-  const besideParent = (id: string): boolean => {
-    const node = nodes.get(id);
-    if (!node?.parent || !members.has(node.parent)) return false;
-    return node.role === 'child' || node.role === 'event';
-  };
-  const roots = ids.filter((id) => !besideParent(id) && nodes.get(id)?.role !== 'junction');
-  const lookups = roots.filter((id) => nodes.get(id)?.role === 'lookup').sort(byName);
-  const anchors = roots.filter((id) => anchorRowRole(nodes.get(id)?.role ?? 'plain')).sort(byName);
-  const events = roots.filter((id) => nodes.get(id)?.role === 'event').sort(byName);
-
-  let y = 0;
-  if (lookups.length > 0) {
-    const row = placeRow(lookups, y);
-    Object.assign(positions, row.positions);
-    y = row.bottom + gap;
-  }
-  if (anchors.length > 0) {
-    const row = placeRow(anchors, y);
-    Object.assign(positions, row.positions);
-    y = row.bottom + gap;
-  }
-  for (let index = 0; index < events.length; index += EVENTS_PER_ROW) {
-    const row = placeRow(events.slice(index, index + EVENTS_PER_ROW), y);
-    Object.assign(positions, row.positions);
-    y = row.bottom + gap;
-  }
-
-  let pending = ids.filter((id) => nodes.get(id)?.role === 'junction').sort(byName);
-  let progressed = true;
-  while (progressed && pending.length > 0) {
-    progressed = false;
-    const still: string[] = [];
-    for (const id of pending) {
-      if (placeJunction(id)) progressed = true;
-      else still.push(id);
-    }
-    pending = still;
-  }
-  if (pending.length > 0) {
-    const originY = ids.some((id) => positions[id]) ? contentBottom() + gap : 0;
-    const row = placeRow(pending, originY);
-    Object.assign(positions, row.positions);
-  }
-  for (const id of ids) {
-    if (nodes.get(id)?.role === 'junction') placeDependentsOf(id);
-  }
-
-  const missing = ids.filter((id) => !positions[id]).sort(byName);
-  if (missing.length > 0) {
-    const originY = ids.some((id) => positions[id]) ? contentBottom() + gap : 0;
-    const row = placeRow(missing, originY);
-    Object.assign(positions, row.positions);
+  const unplaced = ids
+    .filter((id) => nodes.get(id)?.role === 'junction' && !placeJunction(id))
+    .sort(byDepthThenName(depth));
+  if (unplaced.length > 0) {
+    const originY = ids.some((id) => positions[id]) ? contentBottom() + gap : y;
+    placeRows(unplaced, originY);
   }
   shiftToOrigin(positions, ids);
   return positions;

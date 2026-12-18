@@ -123,7 +123,7 @@ describe('graphLayout', () => {
     const postsWidth = estimateTableNodeSize(model.tables[1]!).width;
     const columnStep = positions.posts!.x - positions.users!.x;
     expect(columnStep).toBeGreaterThanOrEqual(postsWidth);
-    expect(columnStep).toBeLessThan(postsWidth + 40);
+    expect(columnStep).toBeLessThanOrEqual(postsWidth + 40);
     const pairDistance = Math.hypot(positions.posts!.x - positions.users!.x, positions.posts!.y - positions.users!.y);
     expect(pairDistance).toBeGreaterThan(200);
     expect(positions.inventory!.x).toBeGreaterThan(positions.posts!.x);
@@ -133,7 +133,7 @@ describe('graphLayout', () => {
     expect(inventoryDistance).toBeGreaterThan(pairDistance);
   });
 
-  it('leaves two canvas dots vertical gap between stacked Before SQL tables', () => {
+  it('places two children of one parent on the same row', () => {
     const model = {
       source: 'test',
       tables: [
@@ -148,13 +148,10 @@ describe('graphLayout', () => {
     ]);
 
     const positions = layoutSqlModel(model);
-    const upper = positions.child_a!.y <= positions.child_b!.y ? 'child_a' : 'child_b';
-    const lower = upper === 'child_a' ? 'child_b' : 'child_a';
-    const upperTable = model.tables.find((item) => item.name === upper)!;
-    const upperSize = estimateTableNodeSize(upperTable);
-    const verticalStep = positions[lower]!.y - positions[upper]!.y;
-    expect(verticalStep).toBeGreaterThanOrEqual(upperSize.height + DIAGRAM_TWO_DOT_GAP);
-    expect(positions.child_a!.x).toBe(positions.child_b!.x);
+    expect(positions.child_a!.y).toBe(positions.child_b!.y);
+    expect(positions.child_a!.x).toBeLessThan(positions.child_b!.x);
+    const childWidth = estimateTableNodeSize(model.tables[1]!).width;
+    expect(positions.child_b!.x - positions.child_a!.x).toBeGreaterThanOrEqual(childWidth);
   });
 
   it('keeps a two-column lookup at full card height on one row', () => {
@@ -207,10 +204,9 @@ describe('graphLayout', () => {
       ],
     } as SqlStructuralModel;
     const positions = layoutSqlModel(model);
-    expect(positions.child_a!.x).toBe(positions.child_b!.x);
-    expect(positions.child_a!.x).toBeGreaterThan(positions.account!.x);
+    expect(positions.child_a!.y).toBe(positions.child_b!.y);
+    expect(positions.child_a!.x).toBeLessThan(positions.child_b!.x);
     expect(positions.child_a!.y).toBe(positions.account!.y);
-    expect(positions.child_b!.y).toBeGreaterThan(positions.child_a!.y);
     expect(blockSpan(model, positions, ['account', 'child_a', 'child_b'])).toBeLessThan(stackedHeight(model));
     expect(positions.account!.y).toBe(positions.profile!.y);
     expect(positions.profile!.x).toBeGreaterThan(positions.account!.x);
@@ -229,11 +225,11 @@ describe('graphLayout', () => {
     );
     const model = { source: 'test', tables: [hub, bridge, ...events] } as SqlStructuralModel;
     const positions = layoutSqlModel(model);
-    expect(positions.hub!.y).toBe(positions.bridge!.y);
-    expect(positions.event_a!.y).toBeGreaterThan(positions.hub!.y);
     expect(positions.event_a!.y).toBe(positions.event_d!.y);
     expect(positions.event_b!.x).toBeGreaterThan(positions.event_a!.x);
     expect(positions.event_e!.x).toBe(positions.event_a!.x);
+    expect(positions.event_e!.y).toBe(positions.hub!.y);
+    expect(positions.hub!.x).toBeLessThan(positions.bridge!.x);
     expect(positions.event_e!.y - positions.event_a!.y).toBeGreaterThanOrEqual(estimateTableNodeSize(events[0]!).height);
   });
 
@@ -271,9 +267,9 @@ describe('graphLayout', () => {
     const positions = layoutMigrationPlan(plan, MONGO_GRAPH_LAYOUT_OPTIONS);
     expect(positions.status!.y).toBe(positions.category!.y);
     expect(positions.status!.x).not.toBe(positions.category!.x);
-    expect(positions.alpha!.x).toBe(positions.beta!.x);
-    expect(positions.alpha!.y).toBe(positions.status!.y);
-    expect(positions.alpha!.x).not.toBe(positions.status!.x);
+    expect(positions.alpha!.y).toBe(positions.beta!.y);
+    expect(positions.alpha!.x).toBeLessThan(positions.beta!.x);
+    expect(positions.alpha!.y).toBeGreaterThan(positions.status!.y);
   });
 
   it('gives a collection the role of its source table', () => {
@@ -283,6 +279,22 @@ describe('graphLayout', () => {
     expect(positions.status!.y).toBe(positions.category!.y);
     expect(positions.status!.x).not.toBe(positions.category!.x);
     expect(positions.alpha!.y - positions.status!.y).toBeGreaterThanOrEqual(cardHeight);
+  });
+
+  it('keeps a chain of six tables inside two rows of four', () => {
+    const names = ['n0', 'n1', 'n2', 'n3', 'n4', 'n5'];
+    const tables = names.map((name, index) =>
+      index === 0 ? table(name) : table(name, [{ column: 'parent_id', referencesTable: names[index - 1]! }]),
+    );
+    const model = { source: 'test', tables } as SqlStructuralModel;
+    const positions = layoutSqlModel(model);
+    expect(positions.n0!.y).toBe(positions.n3!.y);
+    expect(positions.n3!.x).toBeGreaterThan(positions.n0!.x);
+    expect(positions.n4!.y).toBe(positions.n5!.y);
+    expect(positions.n4!.y).toBeGreaterThan(positions.n3!.y);
+    expect(positions.n5!.x).toBeGreaterThan(positions.n4!.x);
+    expect(positions.n4!.x).toBe(positions.n0!.x);
+    expect(blockSpan(model, positions, names)).toBeLessThan(stackedHeight(model));
   });
 
   it('packs disconnected components apart', () => {
