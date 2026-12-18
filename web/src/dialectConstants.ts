@@ -27,6 +27,7 @@ const UNSORTED_FALLBACK_DIALECTS: Dialect[] = [
   { id: 'dynamodb', label: 'Amazon DynamoDB (CloudFormation)', live: false },
   { id: 'json-schema', label: 'JSON Schema', live: false },
   { id: 'mongodb-json', label: 'MongoDB JSON', live: false },
+  { id: 'documentdb', label: 'Amazon DocumentDB', live: true },
   { id: 'singlestore', label: 'SingleStore (MemSQL)', live: false },
   { id: 'sap-hana', label: 'SAP HANA', live: false },
   { id: 'teradata', label: 'Teradata', live: false },

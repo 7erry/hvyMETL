@@ -141,6 +141,18 @@ pub fn schema_payload(database: &str, tables: Vec<Value>) -> Value {
     })
 }
 
+pub fn documentdb_schema_payload(database: &str, tables: Vec<Value>) -> Value {
+    json!({
+        "model": {
+            "source": "ddl:documentdb",
+            "tables": tables,
+            "relationships": [],
+        },
+        "ddl": format!("// Live DocumentDB database {database}. Schema inferred from a sample of documents.\n"),
+        "dialect": "documentdb",
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

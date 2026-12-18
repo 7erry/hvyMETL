@@ -4,6 +4,7 @@ import { BSON } from 'mongodb';
 import mysql from 'mysql2/promise';
 import pg from 'pg';
 import type { SqlStructuralModel } from '../types.js';
+import { isMongoDocumentDialect } from '../dialects.js';
 import { mongoDatabaseName, publicMongoError, sampleLiveMongoCollections } from './liveMongoImport.js';
 import { liveSqlEngine, sqlConnectionUri, sqlDatabaseName, type LiveSqlEngine } from './liveSqlImport.js';
 
@@ -49,8 +50,8 @@ export async function prepareLivePipelineSource(options: {
       await writeSqlCsv(sqlEngine, sqlConnectionUri(uri, named.database), named.schema, options.model, csvDir);
       return { csvDir };
     }
-    if (options.dialect && options.dialect !== 'mongodb-json') {
-      throw new Error('A MongoDB connection can only load a MongoDB JSON schema.');
+    if (options.dialect && !isMongoDocumentDialect(options.dialect)) {
+      throw new Error('A MongoDB or DocumentDB connection can only load a MongoDB JSON or DocumentDB schema.');
     }
     const database = mongoDatabaseName(uri, options.database);
     const sampled = await sampleLiveMongoCollections(uri, database);

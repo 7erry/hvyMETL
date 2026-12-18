@@ -60,7 +60,7 @@ function sourceBaseName(source: string): string {
 function isSingleJsonDocument(model: SqlStructuralModel): boolean {
   if (model.tables.length !== 1) return false;
   const base = sourceBaseName(model.source);
-  return /\.(json|ndjson)$/i.test(base) || base === 'ddl:mongodb-json';
+  return /\.(json|ndjson)$/i.test(base) || base === 'ddl:mongodb-json' || base === 'ddl:documentdb';
 }
 
 function uniqueTableName(name: string, taken: Set<string>): string {

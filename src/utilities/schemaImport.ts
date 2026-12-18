@@ -1,4 +1,4 @@
-import { dialectFromModelSource, isSupportedDialect, normalizeDialectId } from '../dialects.js';
+import { dialectFromModelSource, isMongoDocumentDialect, isSupportedDialect, normalizeDialectId } from '../dialects.js';
 import type { SqlStructuralModel } from '../types.js';
 import { parseDdlToModel } from './ddlParser.js';
 import {
@@ -43,7 +43,7 @@ export function resolveSchemaImportDialect(content: string, dialect: string): st
   }
 
   const trimmed = content.trim();
-  if (normalized === 'mongodb-json') {
+  if (isMongoDocumentDialect(normalized)) {
     return looksLikeJsonSchemaDocument(trimmed) ? 'json-schema' : normalized;
   }
 
@@ -118,7 +118,7 @@ export function parseSchemaImportWithMeta(
     };
   }
 
-  if (normalized === 'mongodb-json') {
+  if (isMongoDocumentDialect(normalized)) {
     return {
       model: parseMongoJsonToModel(content, label),
       displayText: trimmed,

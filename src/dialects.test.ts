@@ -14,8 +14,8 @@ import {
 } from './dialects.js';
 
 describe('dialects', () => {
-  it('registers supported dialects including DynamoDB, JSON Schema, and MongoDB JSON import', () => {
-    expect(SUPPORTED_DIALECT_IDS).toHaveLength(25);
+  it('registers supported dialects including DynamoDB, JSON Schema, MongoDB JSON, and DocumentDB', () => {
+    expect(SUPPORTED_DIALECT_IDS).toHaveLength(26);
     expect(SUPPORTED_DIALECT_IDS).toEqual(
       expect.arrayContaining([
         'snowflake',
@@ -25,6 +25,7 @@ describe('dialects', () => {
         'dynamodb',
         'json-schema',
         'mongodb-json',
+        'documentdb',
         'mariadb',
         'yugabyte',
         'singlestore',
@@ -110,6 +111,7 @@ describe('dialects', () => {
     expect(isLiveSourceDialect('postgresql')).toBe(true);
     expect(isLiveSourceDialect('mysql')).toBe(true);
     expect(isLiveSourceDialect('oracle')).toBe(true);
+    expect(isLiveSourceDialect('documentdb')).toBe(true);
     expect(isLiveSourceDialect('snowflake')).toBe(false);
     expect(isLiveSourceDialect('firebird')).toBe(false);
   });

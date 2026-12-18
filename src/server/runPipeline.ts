@@ -4,7 +4,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pipelineImportsWithMongoTools } from '../dialects.js';
+import { isMongoDocumentDialect, pipelineImportsWithMongoTools } from '../dialects.js';
 import { runInScopedEnv } from '../runtime/scopedEnv.js';
 import { DEFAULT_LOGICAL_TARGET_DB, tenantArtifactDir, tenantPipelineRunDir } from './tenant.js';
 import { writeDesignArtifacts, type DesignFromModelResult } from '../design/designFromModel.js';
@@ -264,7 +264,7 @@ async function runFullPipelineWithStore(
     throw new Error(formatMongoConnectivityFailure(mongoCheck));
   }
 
-  const jsonDocuments = schemaDialect === 'mongodb-json';
+  const jsonDocuments = isMongoDocumentDialect(schemaDialect ?? '');
   if (usesMongoImport) {
     const mongoImport = resolveMongoImportBinary(importEnv);
     if (!mongoImport.ok) {

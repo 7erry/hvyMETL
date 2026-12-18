@@ -60,6 +60,9 @@ describe('liveImportConnections', () => {
   it('guesses engine from URI schemes used by the pipeline picker', () => {
     expect(liveImportEngineFromUri('postgresql://localhost/shop')).toBe('postgresql');
     expect(liveImportEngineFromUri('mongodb+srv://a.mongodb.net')).toBe('mongodb');
+    expect(liveImportEngineFromUri('mongodb://docs.cluster-abc.us-east-1.docdb.amazonaws.com:27017/shop')).toBe(
+      'documentdb',
+    );
     expect(liveImportEngineFromUri('mysql://localhost/db')).toBe('mysql');
     expect(liveImportEngineFromUri('mssql://localhost/db')).toBe('mssql');
     expect(liveImportEngineFromUri('sqlite:///tmp/x.db')).toBe('sqlite');

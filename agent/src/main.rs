@@ -234,7 +234,7 @@ async fn main() {
         println!(
             "hvymetl-agent --token <token> --uri <uri> [--database <name>] [--server <url>]"
         );
-        println!("Engines: mongodb, postgresql, mysql, mssql/sqlserver, sqlite, oracle (12.1+)");
+        println!("Engines: mongodb, documentdb, postgresql, mysql, mssql/sqlserver, sqlite, oracle (12.1+)");
         return;
     }
     let token = flag("token").unwrap_or_default();

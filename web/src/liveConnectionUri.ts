@@ -1,3 +1,4 @@
+import { applyDocumentDbUriOptions, isDocumentDbUri } from '../../src/utilities/documentDb.ts';
 import type { LiveImportEngine } from './liveImportConnections';
 
 export type LiveConnectionFields = {
@@ -12,6 +13,7 @@ export type LiveConnectionFields = {
 
 const DEFAULT_PORTS: Record<LiveImportEngine, string> = {
   mongodb: '27017',
+  documentdb: '27017',
   postgresql: '5432',
   mysql: '3306',
   mssql: '1433',
@@ -21,6 +23,7 @@ const DEFAULT_PORTS: Record<LiveImportEngine, string> = {
 
 const SCHEME: Record<LiveImportEngine, string> = {
   mongodb: 'mongodb',
+  documentdb: 'mongodb',
   postgresql: 'postgresql',
   mysql: 'mysql',
   mssql: 'mssql',
@@ -48,7 +51,7 @@ export function emptyLiveConnectionFields(engine: LiveImportEngine): LiveConnect
 export function liveImportEngineFromUri(uri: string): LiveImportEngine | null {
   const trimmed = uri.trim().toLowerCase();
   if (!trimmed) return null;
-  if (trimmed.startsWith('mongodb')) return 'mongodb';
+  if (trimmed.startsWith('mongodb')) return isDocumentDbUri(trimmed) ? 'documentdb' : 'mongodb';
   if (trimmed.startsWith('postgres')) return 'postgresql';
   if (trimmed.startsWith('mysql') || trimmed.startsWith('mariadb')) return 'mysql';
   if (trimmed.startsWith('mssql') || trimmed.startsWith('sqlserver')) return 'mssql';
@@ -137,7 +140,8 @@ export function buildLiveConnectionUri(engine: LiveImportEngine, fields: LiveCon
   const database = fields.database.trim();
   const auth = encodeAuth(fields.user.trim(), fields.password);
   const path = database ? `/${database}` : '';
-  return `${SCHEME[engine]}://${auth}${host}:${port}${path}${querySuffix(fields.schema, fields.sslMode)}`;
+  const uri = `${SCHEME[engine]}://${auth}${host}:${port}${path}${querySuffix(fields.schema, fields.sslMode)}`;
+  return engine === 'documentdb' ? applyDocumentDbUriOptions(uri) : uri;
 }
 
 /** Parse a URI into form fields. Unknown shapes leave defaults filled where possible. */

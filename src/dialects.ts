@@ -1,6 +1,6 @@
 /**
  * Supported SQL dialects for DDL paste import in Migration Studio.
- * Wave A live engines (SQLite, PostgreSQL, MySQL/MariaDB, MSSQL, Oracle 12.1+, and postgres/mysql wire-compat) also work via the Rust agent.
+ * Wave A live engines (SQLite, PostgreSQL, MySQL/MariaDB, MSSQL, Oracle 12.1+, DocumentDB, and postgres/mysql wire-compat) also work via the Rust agent.
  */
 
 export type DialectDefinition = {
@@ -33,6 +33,7 @@ const DIALECT_DEFINITIONS: DialectDefinition[] = [
   { id: 'dynamodb', label: 'Amazon DynamoDB (CloudFormation)', live: false, parserFamily: 'dynamodb' },
   { id: 'json-schema', label: 'JSON Schema', live: false, parserFamily: 'json-schema' },
   { id: 'mongodb-json', label: 'MongoDB JSON', live: false, parserFamily: 'mongodb-json' },
+  { id: 'documentdb', label: 'Amazon DocumentDB', live: true, parserFamily: 'mongodb-json' },
   { id: 'singlestore', label: 'SingleStore (MemSQL)', live: false, parserFamily: 'mysql' },
   { id: 'sap-hana', label: 'SAP HANA', live: false, parserFamily: 'hana' },
   { id: 'teradata', label: 'Teradata', live: false, parserFamily: 'teradata' },
@@ -64,6 +65,8 @@ const DIALECT_ALIASES: Record<string, string> = {
   mongodb: 'mongodb-json',
   ejson: 'mongodb-json',
   ndjson: 'mongodb-json',
+  'amazon-documentdb': 'documentdb',
+  docdb: 'documentdb',
 };
 
 /** Normalize a dialect id or alias to a canonical supported id. */
@@ -175,12 +178,18 @@ export function inferSchemaDialect(
   return 'postgresql';
 }
 
-/** Whether ETL row extraction uses CSV exports. MongoDB JSON loads documents directly. */
-export function pipelineUsesCsvExports(schemaDialect: string): boolean {
-  return normalizeDialectId(schemaDialect) !== 'mongodb-json';
+/** MongoDB JSON and DocumentDB both load documents, not CSV tables. */
+export function isMongoDocumentDialect(schemaDialect: string): boolean {
+  const id = normalizeDialectId(schemaDialect);
+  return id === 'mongodb-json' || id === 'documentdb';
 }
 
-const MONGO_IMPORT_DIALECTS = new Set(['mongodb-json', 'json-schema', 'dynamodb']);
+/** Whether ETL row extraction uses CSV exports. MongoDB JSON loads documents directly. */
+export function pipelineUsesCsvExports(schemaDialect: string): boolean {
+  return !isMongoDocumentDialect(schemaDialect);
+}
+
+const MONGO_IMPORT_DIALECTS = new Set(['mongodb-json', 'documentdb', 'json-schema', 'dynamodb']);
 
 /** Pipeline load uses mongoimport. SQL dialects stay on csvToAtlas. */
 export function pipelineImportsWithMongoTools(schemaDialect: string): boolean {
