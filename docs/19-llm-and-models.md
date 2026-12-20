@@ -151,4 +151,3 @@ hvymetl design --source examples/cms/cms.db --profile cms --out out/cms
 - **Model Key wins over OpenAI** when both are set; OpenAI is ignored until the Model Key is removed.
 - **Voyage rerank failure** falls back to telemetry heuristic; Xenova is not loaded when the Model Key is set.
 - **Production self-reflection** needs `MONGODB_URI` for persistent lessons; embedding keys alone store vectors only in memory during the process.
-- For stakeholder context (non-technical), see also [`whatdoesllmthinkofthisproject.md`](../whatdoesllmthinkofthisproject.md).
