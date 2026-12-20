@@ -1,3 +1,9 @@
+## hvyMETL 11.1.20
+
+**Pre-launch fixes** — Terms page updated to accurately reflect the BSL 1.1 source-available license. Replaced MongoDB leaf favicon with an original hvyMETL icon. Fixed CI release-notes test that was hardcoded to expect a specific version. Removed the out-of-date `whatdoesllmthinkofthisproject.md` document. All 1048 unit tests pass. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
+
+---
+
 ## hvyMETL 11.1.19
 
 **Full embeds drop the child id** — A table that is fully absorbed into a parent collection no longer keeps its surrogate `id` or `{table}_id` inside the embedded document. Subset embeds still keep that id so they match the overflow collection. Reload the studio after this deploy. Agent downloads stay on `v11.1.9`.
