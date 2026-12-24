@@ -10,6 +10,7 @@ import { isHostedStudioRequest } from '../server/hosted.js';
 import { resolvePipelineCredentials } from '../server/pipelineCredentials.js';
 import { getRequestTenantId } from '../server/tenant.js';
 import type { MongoMcpToolCaller } from './mongoMcpClient.js';
+import { formatMongoConnectivityFailure, verifyMongoUri } from '../utilities/mongoConnectivity.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -69,6 +70,11 @@ export async function ensureMongoInspectMcpConnection(
       throw new Error(MONGO_INSPECT_URI_MISSING_MESSAGE);
     }
     return { connectionId: MCP_PRECONFIGURED_CONNECTION_ID, ephemeral: false };
+  }
+
+  const destinationCheck = await verifyMongoUri(mongoUri, { timeoutMs: 12_000 });
+  if (!destinationCheck.ok) {
+    throw new Error(formatMongoConnectivityFailure(destinationCheck));
   }
 
   const raw = await callTool('connect', {

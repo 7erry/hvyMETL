@@ -7,6 +7,9 @@ describe('live MongoDB import', () => {
     expect(mongoDatabaseName('mongodb://localhost:27017/shop', 'other')).toBe('other');
     expect(() => mongoDatabaseName('mongodb://localhost:27017')).toThrow(/Database name is required/);
     expect(() => assertLiveMongoUri('postgres://localhost/shop')).toThrow(/mongodb:\/\//);
+    expect(assertLiveMongoUri('mongodb+srv://user@acct.mongocluster.cosmos.azure.com/shop')).toBe(
+      'mongodb+srv://user@acct.mongocluster.cosmos.azure.com/shop',
+    );
   });
 
   it('hides a connection string when MongoDB reports a failure', () => {
