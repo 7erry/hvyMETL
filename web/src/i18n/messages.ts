@@ -133,6 +133,7 @@ export type MessageKey =
   | 'live.storageHint'
   | 'live.oneLinerNote'
   | 'live.engine.mongodb'
+  | 'live.engine.documentdb'
   | 'live.engine.postgresql'
   | 'live.engine.mysql'
   | 'live.engine.mssql'
@@ -472,6 +473,7 @@ const en: MessageCatalog = {
   'live.oneLinerNote':
     'One-liner uses curl|sh (PowerShell on Windows) to fetch the GitHub release binary — no npm publish required.',
   'live.engine.mongodb': 'MongoDB',
+  'live.engine.documentdb': 'Amazon DocumentDB',
   'live.engine.postgresql': 'PostgreSQL',
   'live.engine.mysql': 'MySQL',
   'live.engine.mssql': 'Microsoft SQL Server',
@@ -875,6 +877,7 @@ const pt: MessageCatalog = {
   'live.oneLinerNote':
     'O one-liner usa curl|sh (PowerShell no Windows) para baixar o binário do GitHub — sem publicar npm.',
   'live.engine.mongodb': 'MongoDB',
+  'live.engine.documentdb': 'Amazon DocumentDB',
   'live.engine.postgresql': 'PostgreSQL',
   'live.engine.mysql': 'MySQL',
   'live.engine.mssql': 'Microsoft SQL Server',
@@ -1227,6 +1230,7 @@ const es: MessageCatalog = {
   'live.oneLinerNote':
     'El one-liner usa curl|sh (PowerShell en Windows) para bajar el binario de GitHub — sin publicar npm.',
   'live.engine.mongodb': 'MongoDB',
+  'live.engine.documentdb': 'Amazon DocumentDB',
   'live.engine.postgresql': 'PostgreSQL',
   'live.engine.mysql': 'MySQL',
   'live.engine.mssql': 'Microsoft SQL Server',
@@ -1574,6 +1578,7 @@ const zhCN: MessageCatalog = {
   'live.storageHint': '仅保存在此浏览器。已保存 URI 中的凭据在本地，直到您复制包含它们的命令。',
   'live.oneLinerNote': '一行命令使用 curl|sh（Windows 为 PowerShell）从 GitHub 下载二进制文件 — 无需发布 npm。',
   'live.engine.mongodb': 'MongoDB',
+  'live.engine.documentdb': 'Amazon DocumentDB',
   'live.engine.postgresql': 'PostgreSQL',
   'live.engine.mysql': 'MySQL',
   'live.engine.mssql': 'Microsoft SQL Server',
@@ -1916,6 +1921,7 @@ const hi: MessageCatalog = {
   'live.oneLinerNote':
     'वन-लाइनर curl|sh (Windows पर PowerShell) से GitHub रिलीज़ बाइनरी लाता है — npm प्रकाशित करने की ज़रूरत नहीं।',
   'live.engine.mongodb': 'MongoDB',
+  'live.engine.documentdb': 'Amazon DocumentDB',
   'live.engine.postgresql': 'PostgreSQL',
   'live.engine.mysql': 'MySQL',
   'live.engine.mssql': 'Microsoft SQL Server',

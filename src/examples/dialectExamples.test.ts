@@ -47,7 +47,7 @@ const STRUCTURAL_PATTERNS: PatternId[] = ['tree', 'attribute', 'polymorphic', 's
 
 describe('dialectPatternManifest', () => {
   it('assigns exactly one example per supported dialect', () => {
-    const exampleDialects = SUPPORTED_DIALECT_IDS.filter((id) => id !== 'mongodb-json');
+    const exampleDialects = SUPPORTED_DIALECT_IDS.filter((id) => id !== 'mongodb-json' && id !== 'documentdb');
     expect(DIALECT_PATTERN_MANIFEST).toHaveLength(exampleDialects.length);
     const dialectIds = DIALECT_PATTERN_MANIFEST.map((entry) => entry.dialectId).sort();
     expect(dialectIds).toEqual([...exampleDialects].sort());

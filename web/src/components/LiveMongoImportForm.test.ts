@@ -25,6 +25,8 @@ describe('liveImportFormNotice', () => {
 describe('liveConnectionHint', () => {
   it('matches the connection string shape to the selected engine', () => {
     expect(liveConnectionHint('mongodb').placeholder).toMatch(/^mongodb:\/\//);
+    expect(liveConnectionHint('documentdb').placeholder).toMatch(/docdb\.amazonaws\.com/);
+    expect(liveConnectionHint('documentdb').hint).toMatch(/retryWrites=false/);
     expect(liveConnectionHint('postgresql').placeholder).toMatch(/^postgresql:\/\//);
     expect(liveConnectionHint('mysql').placeholder).toMatch(/^mysql:\/\//);
     expect(liveConnectionHint('mssql').placeholder).toMatch(/^mssql:\/\//);

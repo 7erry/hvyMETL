@@ -21,6 +21,22 @@ describe('buildLiveConnectionUri', () => {
     ).toBe('postgresql://hippo:secret@127.0.0.1:5432/dvdrental?schema=public&sslmode=require');
   });
 
+  it('builds a DocumentDB URI with TLS and retryWrites disabled', () => {
+    expect(
+      buildLiveConnectionUri('documentdb', {
+        host: 'docs.cluster-abc.us-east-1.docdb.amazonaws.com',
+        port: '27017',
+        database: 'shop',
+        user: 'docdb',
+        password: 'secret',
+        schema: '',
+        sslMode: '',
+      }),
+    ).toBe(
+      'mongodb://docdb:secret@docs.cluster-abc.us-east-1.docdb.amazonaws.com:27017/shop?tls=true&retryWrites=false&replicaSet=rs0',
+    );
+  });
+
   it('omits auth when user is blank', () => {
     expect(
       buildLiveConnectionUri('mysql', {

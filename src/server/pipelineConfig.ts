@@ -3,7 +3,7 @@
  */
 
 import { resolve } from 'node:path';
-import { getDialectLabel, inferSchemaDialect, pipelineImportsWithMongoTools } from '../dialects.js';
+import { getDialectLabel, inferSchemaDialect, isMongoDocumentDialect, pipelineImportsWithMongoTools } from '../dialects.js';
 import { basename } from 'node:path';
 import {
   csvTableMatchWarnings,
@@ -70,7 +70,7 @@ export function getPipelineConfigStatus(
   const schemaDialect = options?.schemaDialect;
   const schemaDialectLabel = schemaDialect ? getDialectLabel(schemaDialect) : undefined;
 
-  const jsonDocuments = schemaDialect === 'mongodb-json';
+  const jsonDocuments = isMongoDocumentDialect(schemaDialect ?? '');
   const usesMongoImport = pipelineImportsWithMongoTools(schemaDialect ?? '');
   const mongoImport = resolveMongoImportBinary(env);
   const missing: string[] = [];

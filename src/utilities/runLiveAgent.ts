@@ -1,4 +1,5 @@
 import { WebSocket } from 'ws';
+import { isDocumentDbUri } from './documentDb.js';
 import { importLiveMongoDatabase, mongoDatabaseName, publicMongoError } from './liveMongoImport.js';
 import { importLiveSqlDatabase, liveSqlEngine, sqlDatabaseName } from './liveSqlImport.js';
 import type { AgentImportPayload } from '../server/liveAgent.js';
@@ -20,10 +21,11 @@ export async function introspectLiveConnection(uri: string, database?: string): 
   }
   const mongoDatabase = mongoDatabaseName(uri, database);
   const model = await importLiveMongoDatabase(uri, mongoDatabase);
+  const documentDb = isDocumentDbUri(uri);
   return {
     model,
-    ddl: `// Live MongoDB database ${mongoDatabase}. Schema inferred from a sample of documents.\n`,
-    dialect: 'mongodb-json',
+    ddl: `// Live ${documentDb ? 'DocumentDB' : 'MongoDB'} database ${mongoDatabase}. Schema inferred from a sample of documents.\n`,
+    dialect: documentDb ? 'documentdb' : 'mongodb-json',
   };
 }
 

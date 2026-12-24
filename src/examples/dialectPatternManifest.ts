@@ -65,8 +65,8 @@ function seededShuffle<T>(items: readonly T[], seed: number): T[] {
   return copy;
 }
 
-/** MongoDB JSON is inferred from documents, so it does not take a shuffled SQL example. */
-const EXAMPLE_DIALECT_IDS = SUPPORTED_DIALECT_IDS.filter((id) => id !== 'mongodb-json');
+/** MongoDB JSON and DocumentDB are inferred from documents, so they do not take a shuffled SQL example. */
+const EXAMPLE_DIALECT_IDS = SUPPORTED_DIALECT_IDS.filter((id) => id !== 'mongodb-json' && id !== 'documentdb');
 const SHUFFLED_DIALECTS = seededShuffle(EXAMPLE_DIALECT_IDS, 2_026_0711);
 const SHUFFLED_PATTERNS = seededShuffle(DIALECT_EXAMPLE_PATTERNS, 2_026_0711);
 

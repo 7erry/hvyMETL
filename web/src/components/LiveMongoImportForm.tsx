@@ -51,6 +51,7 @@ function liveEngineFromSelect(value: string): LiveConnectionEngine {
     case 'mssql':
     case 'sqlite':
     case 'mongodb':
+    case 'documentdb':
     case 'oracle':
       return value;
     default:
@@ -65,6 +66,11 @@ export function liveConnectionHint(engine: LiveConnectionEngine): LiveConnection
       return {
         placeholder: 'mongodb://localhost:27017/shop',
         hint: 'Use mongodb:// or mongodb+srv://. Leave blank to use $DATABASE_URL on the agent host.',
+      };
+    case 'documentdb':
+      return {
+        placeholder: 'mongodb://user:password@cluster.docdb.amazonaws.com:27017/shop',
+        hint: 'DocumentDB uses the MongoDB wire protocol. Use mongodb:// with TLS. The studio adds tls=true and retryWrites=false. Leave blank to use $DATABASE_URL on the agent host.',
       };
     case 'postgresql':
       return {
@@ -315,6 +321,7 @@ export function liveImportFormNotice(status: string): string {
 
 const ENGINE_LABEL_KEYS: Record<LiveConnectionEngine, MessageKey> = {
   mongodb: 'live.engine.mongodb',
+  documentdb: 'live.engine.documentdb',
   postgresql: 'live.engine.postgresql',
   mysql: 'live.engine.mysql',
   mssql: 'live.engine.mssql',

@@ -35,6 +35,16 @@ describe('getPipelineConfigStatus', () => {
     expect(status.hasMongoImport).toBe(false);
   });
 
+  it('requires mongoimport instead of csvToAtlas for DocumentDB', () => {
+    const status = getPipelineConfigStatus(
+      { MONGODB_URI: 'mongodb://localhost', PATH: '', MONGOIMPORT_PATH: '/missing/mongoimport' },
+      { schemaDialect: 'documentdb', generateMockCsv: true },
+    );
+
+    expect(status.missing).toContain('mongoimport');
+    expect(status.missing).not.toContain('CSV_TO_ATLAS_PATH');
+  });
+
   it('keeps csvToAtlas required for SQL', () => {
     const status = getPipelineConfigStatus(
       { MONGODB_URI: 'mongodb://localhost', PATH: '' },

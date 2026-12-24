@@ -11,7 +11,7 @@ use tokio_util::compat::TokioAsyncWriteCompatExt;
 use crate::engine::{database_name, schema_name, sqlite_path, Engine};
 use crate::oracle;
 use crate::pg;
-use crate::schema::{sample_limit, schema_payload, table_from_documents};
+use crate::schema::{documentdb_schema_payload, sample_limit, schema_payload, table_from_documents};
 
 pub async fn introspect(uri: &str, database: &str, engine: Engine) -> Result<Value, String> {
     match engine {
@@ -31,7 +31,9 @@ async fn introspect_oracle(uri: &str) -> Result<Value, String> {
 }
 
 fn introspect_mongo(uri: &str, database: &str) -> Result<Value, String> {
-    let client = MongoClient::with_uri_str(uri).map_err(public_error)?;
+    let document_db = crate::engine::is_documentdb_uri(uri);
+    let uri = crate::engine::prepare_mongo_uri(uri)?;
+    let client = MongoClient::with_uri_str(&uri).map_err(public_error)?;
     let db = client.database(database);
     let names = db.list_collection_names().run().map_err(public_error)?;
     let mut tables = Vec::new();
@@ -58,9 +60,17 @@ fn introspect_mongo(uri: &str, database: &str) -> Result<Value, String> {
         tables.push(table_from_documents(&name, &documents));
     }
     if tables.is_empty() {
-        return Err("MongoDB database has no documents to infer a schema from.".to_string());
+        return Err(if document_db {
+            "DocumentDB database has no documents to infer a schema from.".to_string()
+        } else {
+            "MongoDB database has no documents to infer a schema from.".to_string()
+        });
     }
-    Ok(schema_payload(database, tables))
+    Ok(if document_db {
+        documentdb_schema_payload(database, tables)
+    } else {
+        schema_payload(database, tables)
+    })
 }
 
 async fn introspect_postgres(uri: &str, database: &str) -> Result<Value, String> {
