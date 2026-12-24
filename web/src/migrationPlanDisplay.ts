@@ -248,10 +248,11 @@ export function initialCollectionPositions(
   plan: MigrationPlan,
   _sqlPositions: Record<string, { x: number; y: number }>,
   saved: Record<string, { x: number; y: number }>,
+  model?: SqlStructuralModel | null,
 ): Record<string, { x: number; y: number }> {
   if (plan.collections.every((collection) => saved[collection.name])) {
     return { ...saved };
   }
-  const auto = layoutMigrationPlan(plan, MONGO_GRAPH_LAYOUT_OPTIONS);
+  const auto = layoutMigrationPlan(plan, MONGO_GRAPH_LAYOUT_OPTIONS, model ?? undefined);
   return { ...auto, ...saved };
 }

@@ -25,6 +25,7 @@ import {
   type MongoCollectionEdge,
 } from '../migrationPlanDisplay';
 import { MONGO_GRAPH_LAYOUT_OPTIONS, layoutMigrationPlan } from '../graphLayout';
+import type { SqlStructuralModel } from '../types';
 import { useCompactDiagramLayout } from '../hooks/useCompactDiagramLayout';
 import type { RelationshipConnectionType, RelationshipNotation } from '../relationshipDisplay';
 import type { CollectionPlan, MigrationPlan } from '../migrationPlanTypes';
@@ -51,6 +52,7 @@ type MongoSchemaCanvasProps = {
   onToggleFieldPath: (collectionName: string, fieldPath: string) => void;
   onGeneratePlan?: () => void;
   generating?: boolean;
+  model?: SqlStructuralModel | null;
 };
 
 function snap(value: number, enabled: boolean): number {
@@ -74,11 +76,12 @@ function planToFlow(
   expandedFieldPaths: Set<string>,
   onToggleFieldPath: (collectionName: string, fieldPath: string) => void,
   schemaFieldsByCollection: Map<string, ReturnType<typeof schemaFieldsFromCollection>>,
+  model?: SqlStructuralModel | null,
 ): { nodes: Node<CollectionNodeData>[]; edges: Edge[] } {
   const planEdges = edgesForPlan(plan);
   const related = relatedCollectionNames(plan, selectedCollection);
   const hasSelection = Boolean(selectedCollection);
-  const autoLayout = layoutMigrationPlan(plan, MONGO_GRAPH_LAYOUT_OPTIONS);
+  const autoLayout = layoutMigrationPlan(plan, MONGO_GRAPH_LAYOUT_OPTIONS, model ?? undefined);
 
   const incomingTargets = new Set(planEdges.map((e) => e.target));
   const outgoingSources = new Set(planEdges.map((e) => e.source));
@@ -162,6 +165,7 @@ export function MongoSchemaCanvas({
   onToggleFieldPath,
   onGeneratePlan,
   generating,
+  model,
 }: MongoSchemaCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const compactLayout = useCompactDiagramLayout();
@@ -188,6 +192,7 @@ export function MongoSchemaCanvas({
             expandedFieldPaths,
             onToggleFieldPath,
             schemaFieldsByCollection,
+            model,
           )
         : { nodes: [], edges: [] },
     [
@@ -200,14 +205,15 @@ export function MongoSchemaCanvas({
       expandedFieldPaths,
       onToggleFieldPath,
       schemaFieldsByCollection,
+      model,
     ],
   );
 
   const handleAutoLayout = useCallback(() => {
     if (!plan) return;
-    const autoLayout = layoutMigrationPlan(plan, MONGO_GRAPH_LAYOUT_OPTIONS);
+    const autoLayout = layoutMigrationPlan(plan, MONGO_GRAPH_LAYOUT_OPTIONS, model ?? undefined);
     onPositionsChange(autoLayout);
-  }, [plan, onPositionsChange]);
+  }, [plan, model, onPositionsChange]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(flow.nodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(flow.edges);
