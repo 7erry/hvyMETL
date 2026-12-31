@@ -8,8 +8,9 @@ describe('buildAggregateScript', () => {
     ]);
     expect(script).toContain('getSiblingDB("learningPlatform")');
     expect(script).toContain('getCollection("enrollments")');
-    expect(script).toContain('"$match"');
-    expect(script).toContain('"$limit"');
+    expect(script).toContain('aggregate(EJSON.parse(');
+    expect(script).toContain('\\"$match\\"');
+    expect(script).toContain('\\"$limit\\"');
     expect(script).toContain('EJSON.stringify');
     expect(script).not.toMatch(/mongosh.*learningPlatform/);
   });

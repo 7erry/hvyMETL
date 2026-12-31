@@ -12,6 +12,7 @@ import {
   callGroveChat,
   isGroveConfigured,
 } from '../copilot/groveChat.js';
+import { assistAggregation, parseAggregationAssistRequest } from '../copilot/aggregationAssistant.js';
 import { invokeMongoInspectTool } from '../copilot/mongoInspectService.js';
 import { createMongoAutoEmbedVectorIndex } from '../copilot/mongoVectorIndexService.js';
 import { createMongoAtlasSearchIndex } from '../copilot/mongoAtlasSearchIndexService.js';
@@ -26,6 +27,7 @@ import {
   readArchitectureExport,
 } from '../copilot/architectureReviewExport.js';
 import { readGoogleDriveClientId } from '../copilot/googleDriveConfig.js';
+import { isHostedStudioRequest } from './hosted.js';
 import { getRequestTenantId } from './tenant.js';
 import {
   beginCopilotTurn,
@@ -273,6 +275,25 @@ export function createCopilotRouter(): Router {
       const status = result.serviceUnavailable ? 503 : result.ok ? 200 : 400;
       res.status(status).json(result);
     } catch (error) {
+      handleCopilotError(res, error);
+    }
+  });
+
+  router.post('/aggregation/assist', chatRateLimit, async (req, res) => {
+    req.socket.setTimeout(0);
+    const identity = readCopilotAuditIdentity(req);
+    const audit = (ok: boolean): void =>
+      auditCopilotEvent({ kind: 'copilot.inspect', ...identity, tool: 'aggregationAssist', ok });
+    try {
+      if (!isGroveConfigured()) {
+        throw new Error('Grove copilot is not configured. Set GROVE_API_KEY in .env.');
+      }
+      const request = parseAggregationAssistRequest(req.body, isHostedStudioRequest(req));
+      const result = await assistAggregation(request, copilotSessionOwner(identity.userSub));
+      audit(true);
+      res.json(result);
+    } catch (error) {
+      audit(false);
       handleCopilotError(res, error);
     }
   });

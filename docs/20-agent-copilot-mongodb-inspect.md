@@ -103,6 +103,18 @@ Comparison rows:
 | Extra | Present in Atlas sample but not in plan |
 | Warn | No plan loaded or empty collection |
 
+## Aggregation assistant
+
+`POST /api/copilot/aggregation/assist` backs the prompt bar in the **Aggregate** view. It requires the developer or admin role and shares the `chat` rate limit.
+
+- **Connection.** The request carries the URI of the saved connection selected in the builder. It is required, and the assistant never falls back to the MCP server's preconfigured connection. On hosted studio the URI passes `assertRequestMongoUri`, the same guard mongosh uses. The URI is kept out of prompts, logs, and errors. Database names are used as given, without the tenant prefix mapping below.
+- **Loop.** One MCP session per request, at most 6 model rounds. The assistant reads `collection-schema` first, then may call `list-collections`, `collection-indexes`, and `collection-schema` for another collection in the same database (to plan a `$lookup`). `aggregate` trials run only on the selected collection and return at most 10 documents. Errors and samples go back to the model.
+- **Submission.** The model finishes with `submitPipeline`. The pipeline is validated and executed before it is returned. One retry is allowed after a failure.
+- **Allowed stages.** `$match`, `$limit`, `$skip`, `$sample`, `$count`, `$project`, `$addFields`, `$set`, `$unset`, `$sort`, `$unwind`, `$group`, `$lookup`, `$unionWith`, up to 20 stages. Nested `$lookup` and `$unionWith` pipelines follow the same rules. `$out`, `$merge`, `$where`, `$function`, `$accumulator`, and cross-database joins are rejected. Copilot's own denylist in `mongoAnalyzePipeline.ts` is separate.
+- **Untrusted data.** MCP output is wrapped as untrusted data under the standard prompt-injection guard. Schema details and sample documents are sent to the Grove model.
+- **History.** The last 6 prompts and explanations per user and session stay in server memory for one hour. Each refinement also includes the pipeline currently in the builder.
+- **Requirements.** `GROVE_API_KEY` and a MongoDB MCP server whose `connect` tool returns a `connectionId`.
+
 ## Multi-tenant isolation
 
 Hosted users import into logical names such as `csv_to_atlas`. The server maps these to physical Atlas names (`{user}__csv_to_atlas`) using the same Auth0 display-name prefix as pipeline imports. Copilot and API responses always use **logical names**; other tenants' databases are filtered out.
@@ -131,6 +143,7 @@ npx -y mongodb-mcp-server@latest --transport http --readOnly --httpHost=127.0.0.
 - `POST /api/copilot/mongo/inspect` — `{ tool, args, planContext? }` for direct invocation (used by the copilot UI). `planContext` is required for meaningful `compareMongoCollectionToPlan` results.
 - `POST /api/copilot/mongo/vector-index` — create an Atlas **autoEmbed** vector search index (Phase 3). Body: `database`, `collection`, `path`, `model`, `quantization`, `numDimensions`, `similarity`, optional `name`. Uses the MongoDB driver (not read-only MCP).
 - `POST /api/copilot/mongo/atlas-search-index` — create an Atlas **MongoDB Search** lexical index (Phase 4). Body: `database`, `collection`, `pattern` (`keyword` | `autocomplete` | `faceted`), plus pattern-specific fields (`textPaths`, `path`, `textPath`, `stringFacetPaths`, `numberFacets`). Uses the MongoDB driver with `type: "search"`.
+- `POST /api/copilot/aggregation/assist` — `{ uri, database, collection, prompt, currentPipeline?, sessionId }` → `{ pipeline, explanation, mcpTools }`.
 
 When the MCP server is down, inspect calls return HTTP 503 with a user-friendly message; the copilot header shows **Atlas inspect offline**.
 
@@ -143,6 +156,10 @@ When the MCP server is down, inspect calls return HTTP 503 with a user-friendly 
 | `src/copilot/mongoInspectScope.ts` | Tenant prefix / logical DB mapping |
 | `src/copilot/mongoInspectService.ts` | Tool dispatch + response sanitization |
 | `src/copilot/mongoAnalyzePipeline.ts` | Read-only aggregation pipeline guards |
+| `src/copilot/aggregationAssistant.ts` | Aggregation assistant loop, MCP scoping, and session history |
+| `src/copilot/aggregationAssistantPipeline.ts` | Stage allowlist for generated pipelines |
+| `web/src/components/AggregationAssistantBar.tsx` | Prompt bar in the Aggregate view |
+| `web/src/aggregation/importPipeline.ts` | Pipeline JSON to builder stages |
 | `src/copilot/mongoAnalyzeComparison.ts` | Plan vs Atlas comparison rows |
 | `src/copilot/mongoPlanContext.ts` | Migration plan snapshot parsing |
 | `src/copilot/mongoInspectToolSchemas.ts` | OpenAI tool definitions |
@@ -161,5 +178,5 @@ When the MCP server is down, inspect calls return HTTP 503 with a user-friendly 
 ## Verification
 
 ```bash
-npm test -- src/copilot/mongoAtlasSearchIndex.test.ts src/copilot/copilotAtlasSearchContext.test.ts src/copilot/mongoAtlasSearchToolSchemas.test.ts src/server/copilotAtlasSearchIndexRoutes.test.ts src/copilot/mongoVectorAutoEmbedIndex.test.ts src/copilot/mongoAnalyzePipeline.test.ts src/copilot/mongoAnalyzeComparison.test.ts src/copilot/mongoInspectScope.test.ts src/copilot/mongoInspectService.test.ts src/server/copilotRoutes.test.ts src/server/copilotVectorIndexRoutes.test.ts web/src/copilot/mongoAnalyzeFormat.test.ts
+npm test -- src/copilot/mongoAtlasSearchIndex.test.ts src/copilot/copilotAtlasSearchContext.test.ts src/copilot/mongoAtlasSearchToolSchemas.test.ts src/server/copilotAtlasSearchIndexRoutes.test.ts src/copilot/mongoVectorAutoEmbedIndex.test.ts src/copilot/mongoAnalyzePipeline.test.ts src/copilot/mongoAnalyzeComparison.test.ts src/copilot/mongoInspectScope.test.ts src/copilot/mongoInspectService.test.ts src/server/copilotRoutes.test.ts src/copilot/aggregationAssistant.test.ts src/copilot/aggregationAssistantPipeline.test.ts web/src/aggregation/importPipeline.test.ts src/server/copilotVectorIndexRoutes.test.ts web/src/copilot/mongoAnalyzeFormat.test.ts
 ```

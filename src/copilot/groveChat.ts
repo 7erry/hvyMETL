@@ -70,6 +70,10 @@ export type GroveChatRequest = {
   messages: CopilotChatMessage[];
   schemaContext: CopilotSchemaContext;
   toolsEnabled?: boolean;
+  /** Replaces the default copilot system prompt. */
+  systemPrompt?: string;
+  /** Replaces the default copilot tool set. */
+  tools?: readonly object[];
 };
 
 export type GroveChatResponse = {
@@ -119,16 +123,18 @@ export async function callGroveChat(request: GroveChatRequest, config?: GroveCon
     throw new Error('Grove copilot is not configured. Set GROVE_API_KEY in .env.');
   }
 
-  const systemPrompt = buildCopilotSystemPrompt(request.schemaContext, {
-    includeArchitectureInstructions: conversationNeedsArchitectureInstructions(request.messages),
-  });
+  const systemPrompt =
+    request.systemPrompt ??
+    buildCopilotSystemPrompt(request.schemaContext, {
+      includeArchitectureInstructions: conversationNeedsArchitectureInstructions(request.messages),
+    });
   const payload: Record<string, unknown> = {
     model: grove.model,
     messages: [{ role: 'system', content: systemPrompt }, ...request.messages],
   };
 
   if (request.toolsEnabled !== false) {
-    payload.tools = COPILOT_OPENAI_TOOLS;
+    payload.tools = request.tools ?? COPILOT_OPENAI_TOOLS;
     payload.tool_choice = 'auto';
   }
 

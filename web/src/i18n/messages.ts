@@ -163,6 +163,17 @@ export type MessageKey =
   | 'aggregation.output'
   | 'aggregation.run'
   | 'aggregation.runHint'
+  | 'aggregation.assist.label'
+  | 'aggregation.assist.placeholder'
+  | 'aggregation.assist.refinePlaceholder'
+  | 'aggregation.assist.generate'
+  | 'aggregation.assist.refine'
+  | 'aggregation.assist.working'
+  | 'aggregation.assist.undo'
+  | 'aggregation.assist.new'
+  | 'aggregation.assist.noModel'
+  | 'aggregation.assist.noMcp'
+  | 'aggregation.assist.unavailable'
   | 'aggregation.connection'
   | 'aggregation.database'
   | 'aggregation.collection'
@@ -502,6 +513,17 @@ const en: MessageCatalog = {
   'aggregation.output': 'Output',
   'aggregation.run': 'Run',
   'aggregation.runHint': 'Run to execute the pipeline against the selected collection.',
+  'aggregation.assist.label': 'Describe the aggregation',
+  'aggregation.assist.placeholder': 'Describe the data you want, e.g. top 5 customers by revenue',
+  'aggregation.assist.refinePlaceholder': 'Refine this pipeline, e.g. only orders from this year',
+  'aggregation.assist.generate': 'Generate',
+  'aggregation.assist.refine': 'Refine',
+  'aggregation.assist.working': 'Working…',
+  'aggregation.assist.undo': 'Undo',
+  'aggregation.assist.new': 'New',
+  'aggregation.assist.noModel': 'Natural-language pipelines need GROVE_API_KEY on the server.',
+  'aggregation.assist.noMcp': 'Natural-language pipelines need the MongoDB MCP server, which is unavailable.',
+  'aggregation.assist.unavailable': 'The aggregation assistant is unavailable right now.',
   'aggregation.connection': 'Connection',
   'aggregation.database': 'Database',
   'aggregation.collection': 'Collection',
@@ -716,6 +738,17 @@ const pt: MessageCatalog = {
   'aggregation.output': 'Saída',
   'aggregation.run': 'Executar',
   'aggregation.runHint': 'Execute para rodar o pipeline na coleção selecionada.',
+  'aggregation.assist.label': 'Descreva a agregação',
+  'aggregation.assist.placeholder': 'Descreva os dados que deseja, ex.: 5 maiores clientes por receita',
+  'aggregation.assist.refinePlaceholder': 'Refine este pipeline, ex.: apenas pedidos deste ano',
+  'aggregation.assist.generate': 'Gerar',
+  'aggregation.assist.refine': 'Refinar',
+  'aggregation.assist.working': 'Processando…',
+  'aggregation.assist.undo': 'Desfazer',
+  'aggregation.assist.new': 'Novo',
+  'aggregation.assist.noModel': 'Pipelines em linguagem natural exigem GROVE_API_KEY no servidor.',
+  'aggregation.assist.noMcp': 'Pipelines em linguagem natural exigem o servidor MongoDB MCP, que está indisponível.',
+  'aggregation.assist.unavailable': 'O assistente de agregação está indisponível no momento.',
   'aggregation.connection': 'Conexão',
   'aggregation.database': 'Banco de dados',
   'aggregation.collection': 'Coleção',
@@ -1068,6 +1101,17 @@ const es: MessageCatalog = {
   'aggregation.output': 'Salida',
   'aggregation.run': 'Ejecutar',
   'aggregation.runHint': 'Ejecute para correr el pipeline en la colección seleccionada.',
+  'aggregation.assist.label': 'Describa la agregación',
+  'aggregation.assist.placeholder': 'Describa los datos que desea, p. ej. los 5 clientes con más ingresos',
+  'aggregation.assist.refinePlaceholder': 'Refine este pipeline, p. ej. solo pedidos de este año',
+  'aggregation.assist.generate': 'Generar',
+  'aggregation.assist.refine': 'Refinar',
+  'aggregation.assist.working': 'Procesando…',
+  'aggregation.assist.undo': 'Deshacer',
+  'aggregation.assist.new': 'Nuevo',
+  'aggregation.assist.noModel': 'Los pipelines en lenguaje natural requieren GROVE_API_KEY en el servidor.',
+  'aggregation.assist.noMcp': 'Los pipelines en lenguaje natural requieren el servidor MongoDB MCP, que no está disponible.',
+  'aggregation.assist.unavailable': 'El asistente de agregación no está disponible en este momento.',
   'aggregation.connection': 'Conexión',
   'aggregation.database': 'Base de datos',
   'aggregation.collection': 'Colección',
@@ -1420,6 +1464,17 @@ const zhCN: MessageCatalog = {
   'aggregation.output': '输出',
   'aggregation.run': '运行',
   'aggregation.runHint': '运行以在所选集合上执行管道。',
+  'aggregation.assist.label': '描述聚合',
+  'aggregation.assist.placeholder': '描述您需要的数据，例如：收入最高的 5 位客户',
+  'aggregation.assist.refinePlaceholder': '优化此管道，例如：仅限今年的订单',
+  'aggregation.assist.generate': '生成',
+  'aggregation.assist.refine': '优化',
+  'aggregation.assist.working': '处理中…',
+  'aggregation.assist.undo': '撤销',
+  'aggregation.assist.new': '新建',
+  'aggregation.assist.noModel': '自然语言管道需要在服务器上配置 GROVE_API_KEY。',
+  'aggregation.assist.noMcp': '自然语言管道需要 MongoDB MCP 服务器，但该服务当前不可用。',
+  'aggregation.assist.unavailable': '聚合助手当前不可用。',
   'aggregation.connection': '连接',
   'aggregation.database': '数据库',
   'aggregation.collection': '集合',
@@ -1757,6 +1812,17 @@ const hi: MessageCatalog = {
   'aggregation.output': 'आउटपुट',
   'aggregation.run': 'चलाएँ',
   'aggregation.runHint': 'चयनित संग्रह पर पाइपलाइन चलाने के लिए चलाएँ।',
+  'aggregation.assist.label': 'एग्रीगेशन का वर्णन करें',
+  'aggregation.assist.placeholder': 'बताएँ कि आपको कौन सा डेटा चाहिए, जैसे राजस्व के अनुसार शीर्ष 5 ग्राहक',
+  'aggregation.assist.refinePlaceholder': 'इस पाइपलाइन को सुधारें, जैसे केवल इस वर्ष के ऑर्डर',
+  'aggregation.assist.generate': 'बनाएँ',
+  'aggregation.assist.refine': 'सुधारें',
+  'aggregation.assist.working': 'काम जारी है…',
+  'aggregation.assist.undo': 'पूर्ववत करें',
+  'aggregation.assist.new': 'नया',
+  'aggregation.assist.noModel': 'प्राकृतिक भाषा पाइपलाइन के लिए सर्वर पर GROVE_API_KEY आवश्यक है।',
+  'aggregation.assist.noMcp': 'प्राकृतिक भाषा पाइपलाइन के लिए MongoDB MCP सर्वर आवश्यक है, जो अभी उपलब्ध नहीं है।',
+  'aggregation.assist.unavailable': 'एग्रीगेशन सहायक अभी उपलब्ध नहीं है।',
   'aggregation.connection': 'कनेक्शन',
   'aggregation.database': 'डेटाबेस',
   'aggregation.collection': 'संग्रह',
