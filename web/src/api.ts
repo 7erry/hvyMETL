@@ -1151,6 +1151,30 @@ export async function fetchCopilotStatus(): Promise<CopilotStatusResponse> {
   return parseApiJsonResponse<CopilotStatusResponse>(res);
 }
 
+export type AggregationAssistRequest = {
+  uri: string;
+  database: string;
+  collection: string;
+  prompt: string;
+  currentPipeline: Record<string, unknown>[];
+  sessionId: string;
+};
+
+export type AggregationAssistResponse = {
+  pipeline: Record<string, unknown>[];
+  explanation: string;
+  mcpTools: string[];
+};
+
+export async function assistAggregation(request: AggregationAssistRequest): Promise<AggregationAssistResponse> {
+  const res = await apiFetch(`${base}/api/copilot/aggregation/assist`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(request),
+  });
+  return parseApiJsonResponse<AggregationAssistResponse>(res);
+}
+
 export type CopilotMongoAutoEmbedVectorIndexResponse = {
   ok: boolean;
   summary: string;

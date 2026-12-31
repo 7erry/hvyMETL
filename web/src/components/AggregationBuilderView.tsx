@@ -10,9 +10,11 @@ import {
 import Editor from 'react-simple-code-editor';
 import {
   compilePipeline,
+  compileMatchNode,
   formatPipelineAsCode,
   stageKindLabel,
 } from '../aggregation/compilePipeline';
+import { matchTreeFromFilter } from '../aggregation/importPipeline';
 import {
   buildAggregateScript,
   stagesBefore,
@@ -46,6 +48,7 @@ import {
 } from '../mongoShellReplicate';
 import { resolveShellResultDocuments } from '../mongoShellResultModel';
 import { highlightPrismCode } from '../prismHighlight';
+import { AggregationAssistantBar } from './AggregationAssistantBar';
 import { MongoShellResultTree } from './MongoShellResultTree';
 import { ResizableVerticalSplit } from './ResizableVerticalSplit';
 import { SavedMongoConnectionField } from './SavedMongoConnectionField';
@@ -304,6 +307,17 @@ function DocsTable({ docs }: { docs: Record<string, unknown>[] }): ReactElement 
   );
 }
 
+function formTreeFor(stage: PipelineStage): MatchNode | null {
+  if (stage.kind !== 'match') return null;
+  if (stage.editMode === 'form') return stage.matchTree ?? null;
+  try {
+    return matchTreeFromFilter(JSON.parse(stage.jsonText));
+  } catch {
+    // Invalid JSON has no form representation; the Form tab stays disabled.
+    return null;
+  }
+}
+
 async function runAggregateDocs(input: {
   uri: string;
   database: string;
@@ -364,8 +378,10 @@ export function AggregationBuilderView(): ReactElement {
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const previewGen = useRef(0);
+  const runGen = useRef(0);
 
   const selected = stages.find((s) => s.id === selectedId) ?? null;
+  const formTree = selected ? formTreeFor(selected) : null;
   const selectedConnection = connections.find((c) => c.id === connectionId) ?? null;
   const canRun = Boolean(
     selectedConnection?.uri.trim() && database.trim() && collection.trim(),
@@ -566,21 +582,23 @@ export function AggregationBuilderView(): ReactElement {
     if (kind) addStage(kind);
   };
 
-  const runLive = useCallback(async () => {
+  const runStages = useCallback(async (toRun: PipelineStage[]) => {
     if (!selectedConnection?.uri.trim() || !database.trim() || !collection.trim()) {
       setRunError(t('aggregation.selectTarget'));
       setRunDocs(null);
       setBottomTab('results');
       return;
     }
+    const gen = ++runGen.current;
     setRunning(true);
     setRunError(null);
     const result = await runAggregateDocs({
       uri: selectedConnection.uri,
       database,
       collection,
-      stages,
+      stages: toRun,
     });
+    if (gen !== runGen.current) return;
     setRunning(false);
     setBottomTab('results');
     if (!result.ok) {
@@ -589,7 +607,28 @@ export function AggregationBuilderView(): ReactElement {
       return;
     }
     setRunDocs(result.docs);
-  }, [collection, database, selectedConnection, stages, t]);
+  }, [collection, database, selectedConnection, t]);
+
+  const runLive = useCallback(() => runStages(stages), [runStages, stages]);
+
+  const applyAssistantStages = useCallback(
+    (next: PipelineStage[], run: boolean): void => {
+      const firstId = next[0]?.id ?? null;
+      setStages(next);
+      setSelectedId(firstId);
+      setPreviewStageId(firstId);
+      setRunDocs(null);
+      setRunError(null);
+      if (run) {
+        setBottomTab('results');
+        void runStages(next);
+        return;
+      }
+      runGen.current += 1;
+      setRunning(false);
+    },
+    [runStages],
+  );
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -736,6 +775,14 @@ export function AggregationBuilderView(): ReactElement {
           {running ? '…' : `${t('aggregation.run')} (F5)`}
         </button>
       </div>
+
+      <AggregationAssistantBar
+        uri={selectedUri}
+        database={database.trim()}
+        collection={collection.trim()}
+        stages={stages}
+        onApply={applyAssistantStages}
+      />
 
       <ResizableVerticalSplit
         bottomHeight={bottomHeight}
@@ -909,8 +956,10 @@ export function AggregationBuilderView(): ReactElement {
                       type="button"
                       role="tab"
                       className={selected.editMode === 'form' ? 'active' : ''}
-                      disabled={selected.kind !== 'match'}
-                      onClick={() => updateStage(selected.id, { editMode: 'form' })}
+                      disabled={!formTree}
+                      onClick={() => {
+                        if (formTree) updateStage(selected.id, { editMode: 'form', matchTree: formTree });
+                      }}
                     >
                       {t('aggregation.form')}
                     </button>
@@ -918,7 +967,14 @@ export function AggregationBuilderView(): ReactElement {
                       type="button"
                       role="tab"
                       className={selected.editMode === 'json' ? 'active' : ''}
-                      onClick={() => updateStage(selected.id, { editMode: 'json' })}
+                      onClick={() =>
+                        updateStage(
+                          selected.id,
+                          selected.editMode === 'form' && selected.matchTree
+                            ? { editMode: 'json', jsonText: JSON.stringify(compileMatchNode(selected.matchTree), null, 2) }
+                            : { editMode: 'json' },
+                        )
+                      }
                     >
                       {t('aggregation.json')}
                     </button>

@@ -20,7 +20,9 @@ export function buildAggregateScript(
   const cappedLimit = Math.max(1, Math.floor(limit));
   // shortcut: UI caps rows for preview; raise AGGREGATE_RESULT_LIMIT if users need more
   const capped = [...pipeline, { $limit: cappedLimit }];
-  return `print(EJSON.stringify(db.getSiblingDB(${JSON.stringify(dbName)}).getCollection(${JSON.stringify(coll)}).aggregate(${JSON.stringify(capped)}).toArray()));`;
+  // EJSON.parse turns {"$date": …} and {"$oid": …} into real BSON values.
+  const parsed = `EJSON.parse(${JSON.stringify(JSON.stringify(capped))})`;
+  return `print(EJSON.stringify(db.getSiblingDB(${JSON.stringify(dbName)}).getCollection(${JSON.stringify(coll)}).aggregate(${parsed}).toArray()));`;
 }
 
 /** Stages up to and including `throughStageId` (or all when null). */

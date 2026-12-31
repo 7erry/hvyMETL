@@ -63,6 +63,7 @@ The dialog has two paths: **Import Schema (DDL/File)** and **Connect Live Databa
 | **Repository codegen** | Language dropdown + **Generate repositories** (13 MongoDB client drivers) | `GET /api/repogen/languages`, `POST /api/repogen/generate` |
 | **Full pipeline** | Header → **Run Full Pipeline** (ML design → shaped CSV import → Atlas persistence) | `GET /api/pipeline/config`, `POST /api/pipeline/run`, `GET /api/pipeline/executions` |
 | **Changelog** | Developer rail → saved Shell connection, database, and collection → **Generate from collection**, then edit and **Save** for that collection in this browser | `POST /api/bsonlog/generate`, `POST /api/bsonlog/validate`, `POST /api/bsonlog/parse` |
+| **Natural-language aggregation** | Developer rail → **Aggregate** → prompt bar under the toolbar | `POST /api/copilot/aggregation/assist` |
 
 Changelog can generate a BSONLog changelog from a saved connection, database, and collection, then edit and save it per collection in this browser.
 
@@ -71,6 +72,19 @@ Artifact purposes (migration plan, design report, RAG prompts, repository layer)
 
 All six pipeline steps (Knowledge + RAG, profiles, design, ETL, import, codegen):
 [16-pipeline-steps.md](16-pipeline-steps.md).
+
+### Natural-language aggregation
+
+The prompt bar under the **Aggregate** toolbar turns a plain-language request into a pipeline for the selected connection, database, and collection. **Generate** asks an assistant that reads the schema and tries drafts through the MongoDB MCP server. The generated stages replace those in the builder, a one-line explanation lists the MCP tools used, and the pipeline runs so results appear. Use the stage stepper to inspect each stage in **Preview**.
+
+- **Refine** sends a follow-up together with the pipeline currently in the builder, so manual edits carry over.
+- **Undo** restores the stages from before the last assistant change. **New** clears the conversation and starts over.
+- Simple `$match` filters open in **Form** mode. All other stages open in **JSON** mode. Switching between the two keeps your edits, and **Form** is disabled when a filter is too complex for it.
+- Dates and ObjectIds use Extended JSON (`{"$date": "…"}`, `{"$oid": "…"}`). The builder runs pipelines through `EJSON.parse`, so these become real BSON values.
+- Changing the connection, database, or collection discards the conversation and any pending response.
+- The bar is disabled, with the reason shown, when Grove or the MongoDB MCP server is unavailable. Manual building still works.
+
+Generated pipelines are read-only. See [20-agent-copilot-mongodb-inspect.md](20-agent-copilot-mongodb-inspect.md#aggregation-assistant) for the guardrails.
 
 ## 4. API Reference
 
@@ -107,6 +121,7 @@ All six pipeline steps (Knowledge + RAG, profiles, design, ETL, import, codegen)
 | `POST` | `/api/bsonlog/generate` | `{ uri, database, collection }` | `{ text }` YAML from `bsonlog generate`. Temp file only; nothing is written into the repo. |
 | `POST` | `/api/bsonlog/validate` | `{ text }` | `{ ok: true }` or `{ error }`. File only; no Mongo write. |
 | `POST` | `/api/bsonlog/parse` | `{ text }` | `{ changeSets }` from the changelog text |
+| `POST` | `/api/copilot/aggregation/assist` | `{ uri, database, collection, prompt, currentPipeline?, sessionId }` | `{ pipeline, explanation, mcpTools }` |
 
 Manager View → **Configure** → **Lessons learned — scheduled reflection** drives the same API.
 

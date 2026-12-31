@@ -67,6 +67,54 @@ describe('copilot routes', () => {
     return { status: response.status, body };
   }
 
+  it('applies the hosted URI guard to the aggregation assistant', async () => {
+    process.env.HVYMETL_HOSTED = '1';
+    const session = vi.spyOn(mongoMcpClient, 'withMongoMcpSession');
+    const { status, body } = await postJson('/api/copilot/aggregation/assist', {
+      uri: 'mongodb://127.0.0.1:27017',
+      database: 'shop',
+      collection: 'orders',
+      prompt: 'count orders',
+      sessionId: 's1',
+    });
+    expect(status).toBe(400);
+    expect(body.error).toMatch(/not allowed/);
+    expect(session).not.toHaveBeenCalled();
+  });
+
+  it('returns an assisted pipeline using the assistant prompt and tools', async () => {
+    vi.spyOn(mongoMcpClient, 'withMongoMcpSession').mockImplementation((fn) =>
+      fn(async (name) => (name === 'connect' ? { connectionId: 'conn-1' } : { documents: [] })),
+    );
+    let sent = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (!String(input).includes('chat/completions')) return realFetch(input, init);
+        sent = String(init?.body);
+        const args = JSON.stringify({ pipeline: [{ $count: 'n' }], explanation: 'Counts orders.' });
+        const toolCall = { id: 'c1', type: 'function', function: { name: 'submitPipeline', arguments: args } };
+        return Response.json({ choices: [{ message: { role: 'assistant', content: '', tool_calls: [toolCall] } }] });
+      }),
+    );
+    const { status, body } = await postJson('/api/copilot/aggregation/assist', {
+      uri: 'mongodb://db.example.com',
+      database: 'shop',
+      collection: 'orders',
+      prompt: 'count orders',
+      sessionId: 's1',
+    });
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      pipeline: [{ $count: 'n' }],
+      explanation: 'Counts orders.',
+      mcpTools: ['collection-schema', 'aggregate'],
+    });
+    expect(sent).toContain('submitPipeline');
+    expect(sent).toContain('Aggregation Builder');
+    expect(sent).not.toContain('db.example.com');
+  });
+
   it('returns configured status with mongo inspect probe', async () => {
     const { status, body } = await getJson('/api/copilot/status');
     expect(status).toBe(200);

@@ -1,0 +1,25 @@
+Welcome to hvyMETL. In this walkthrough, you'll turn a plain-language question into a working MongoDB aggregation pipeline, then inspect it, refine it, and take the code with you.
+
+Open the Aggregate view and choose a saved connection. Here we're using a demo shop with two collections, customers and orders. Select the orders collection.
+
+Just below the toolbar is the prompt bar. Describe the result you want. Show the top five customers by revenue on completed orders, with each customer's name. Then click Generate.
+
+Behind the scenes, the assistant connects through the MongoDB MCP server. It reads your schema, looks for related collections, and tries a draft pipeline against your real data before handing it back.
+
+The finished stages land in the visual builder. A one-line summary explains what the pipeline does and lists the MCP tools that were used. The results are already waiting below.
+
+Let's look at each stage. $match keeps only completed orders, and it opens in the form editor. $group adds up the total for each customer. $sort puts the highest revenue first, and $limit keeps the top five. Finally, $lookup joins the customers collection, so we get names instead of bare IDs.
+
+Now step through the pipeline in Preview. On the left is the data going into a stage. On the right is what comes out. Watch individual orders become one row per customer, fall into rank order, shrink to five, and pick up the customer details.
+
+Want to change something? Just ask. Type: only orders from this year, and show the customer's city. Then click Refine.
+
+The assistant keeps your existing pipeline and adjusts it. The filter now includes a date range, and every customer comes back with a city. If you preferred the earlier version, Undo brings it back. New clears the builder so you can start over.
+
+Every generated stage is fully editable. Suppose you only need the top three. Select the $limit stage, change five to three, and run the pipeline again. Edits you make by hand also carry into your next refinement.
+
+When you're happy with the result, open Query Code. There is the complete pipeline, ready to copy into your application.
+
+Generated pipelines are always read-only. Stages that write data, server-side JavaScript, and joins across databases are blocked. So go ahead, ask your data a question, and let hvyMETL build the pipeline.
+
+Spoken form: hvyMETL is pronounced Heavy Metal. MCP is pronounced M C P. IDs is pronounced I Ds. Stage names such as $match are spoken without the dollar sign.
